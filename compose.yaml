@@ -1,0 +1,66 @@
+name: netpop-center
+
+services:
+  mysql:
+    image: "${NETPOP_MYSQL_IMAGE:-mysql:8.4}"
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: netpop
+      MYSQL_USER: netpop
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - "${NETPOP_DATA_DIR:-./data}/mysql:/var/lib/mysql"
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h127.0.0.1 -unetpop netpop -Nse 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      start_period: 40s
+      retries: 20
+
+  center:
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.0.0-rc.4}
+    pull_policy: missing
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL, CHOWN, DAC_OVERRIDE, FOWNER, SETPCAP]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [default, database]
+    logging:
+      driver: local
+      options: {max-size: "1m", max-file: "1", compress: "false"}
+    environment:
+      NETPOP_MYSQL_ADDR: mysql:3306
+      NETPOP_MYSQL_USER: netpop
+      NETPOP_MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
+      NETPOP_WEB_HOST: "${NETPOP_WEB_HOST:-${NETPOP_HOST:-localhost}}"
+      NETPOP_WEB_PORT: "${NETPOP_WEB_PORT:-8443}"
+      NETPOP_WEB_ORIGIN: "${NETPOP_WEB_ORIGIN:-}"
+      NETPOP_WEB_SETUP_MODE: ephemeral
+      NETPOP_HEALTH_FILE: "${NETPOP_HEALTH_FILE:-}"
+      NETPOP_CONTROL_HOST: "${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}"
+      NETPOP_CONTROL_BIND: "${NETPOP_CONTROL_BIND:-0.0.0.0}"
+      NETPOP_CONTROL_ORIGIN: "${NETPOP_CONTROL_ORIGIN:-https://${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}:${NETPOP_CONTROL_PORT:-9445}}"
+    volumes:
+      - /etc/ssl/certs:/etc/ssl/certs:ro
+      - "${NETPOP_DATA_DIR:-./data}/center:/data"
+    ports:
+      - "${NETPOP_WEB_BIND:-0.0.0.0}:${NETPOP_WEB_PORT:-8443}:8443"
+      - "${NETPOP_CONTROL_BIND:-0.0.0.0}:${NETPOP_CONTROL_PORT:-9445}:9445"
+    healthcheck:
+      test: ["CMD", "/netpop-center", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+networks:
+  database:
+    internal: true
