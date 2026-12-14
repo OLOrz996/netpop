@@ -1,6 +1,6 @@
-# NetPoP 1.1.0 部署指南
+# NetPoP 1.1.1 部署指南
 
-本指南适用于 [1.1.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.0) 全新安装和从 1.0.0 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
+本指南适用于 [1.1.1 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.1) 全新安装和从 1.0.0 或 1.1.0 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -30,7 +30,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 
 ### 模板与校验
 
-使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.1.0/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
+使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.1.1/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
 
 ```sh
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
@@ -50,33 +50,30 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 
 ## 安装 Agent
 
+> `install.sh` 和接入码流程从 1.1.1 开始提供。使用 1.0.0 或 1.1.0 Center 时请选择原页面的分步接入。单独安装可下载 [install-agent.sh](https://github.com/OLOrz996/netpop/blob/main/install-agent.sh)，核对同版 `SHA256SUMS` 后执行 `bash install-agent.sh 1.1.0`。
+
 在 Debian 12/13 amd64 或 arm64 的 VPS 上准备 systemd、Bash、curl、OpenSSL 3、coreutils、根证书和到 GitHub 的网络连接，保留 SSH 和控制台恢复通道。安装无需指定 Center、节点 ID、配对凭据或业务配置。
 
-- **已有 Center**，可直接跳到[接入 Center](#接入-center)，在一条命令中完成安装和接入。若想先注册服务、稍后再连接，按下方步骤单独安装。
-- **还没有 Center**，在全新私有目录下载主分支脚本与同版发行校验清单。省略版本号时，脚本读取公开仓库 `compose.yaml` 中的版本，可能含预发布版。
+**已有 Center** 时直接跳到[接入 Center](#接入-center)。如果只想先安装，在 root 交互终端的可信空目录执行以下命令。下载会覆盖同名文件。
 
 ```sh
-curl -q -fsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/OLOrz996/netpop/main/install-agent.sh -o install-agent.sh &&
-curl -q -fsSL --proto '=https' --proto-redir '=https' https://github.com/OLOrz996/netpop/releases/download/v1.1.0/SHA256SUMS -o SHA256SUMS &&
-awk '$2 == "install-agent.sh" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  install-agent.sh"}' SHA256SUMS | sha256sum -c - &&
-bash install-agent.sh 1.1.0
+curl -qfL --http1.1 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install.sh -o install.sh && bash install.sh 1.1.1
 ```
 
-安装后注册系统服务，进入待接入状态。无需立即配对。安装阶段不启用网络转发。
+短命令直接运行 GitHub 主分支脚本。要先核对脚本摘要，可从 Center 复制「校验后安装」命令。脚本会验证发行清单签名和程序摘要，注册并启动系统服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。
 
 ## 接入 Center
 
 先按[地址与端口](#地址与端口)让 VPS 能访问 Center 的 TCP 9445。无法直连可用[离线配对](#离线配对)。
 
 1. 在「节点管理 → 添加节点」填写节点名称，按需选择站点。默认仅管理，由 Agent 主动连接，无需新增 VPS 入站端口。
-2. 点「生成接入命令」。选择以下一种方式在 VPS 上执行，保持网页打开。
-   - **安装并接入**。在目标 VPS 的 root 交互式 Bash 先单独执行 `set +o history`。确认历史记录、终端录制和剪贴板同步已关闭，再点「复制安装并接入命令」并执行。命令含一次性凭据，仅在可信的私密终端使用。已有 Agent 时复用，未安装时先校验安装脚本、签名清单和二进制。完成后清空剪贴板，如原本开启历史记录，再执行 `set -o history`。
-   - **分步接入**。希望命令中不含凭据时，先[安装 Agent](#安装-agent)，再复制分步命令，等待非回显提示后单独粘贴一次性凭据。
-   - **手动配置**。在同一区域复制配置文件，保存为 `/etc/netpop/connect.json`，属主 root:root，权限 0600。核对设置后执行 `/usr/local/sbin/netpop-agent connect`，待提示再粘贴配对凭据。
-3. 配对凭据默认 15 分钟有效。过期或遗失时回到该节点，点「重新生成接入命令」替换未使用的凭据。切勿把凭据保存到 JSON、日志或历史记录。
+2. 点「生成接入命令」，保持页面打开。点「复制安装并接入命令」，在目标 VPS 的 root 交互终端中进入可信空目录执行。命令末尾带 `--connect`，不含凭据。若要先核对脚本与 Center 版本一致，改选「复制校验后安装并接入命令」。
+3. **等终端提示粘贴接入码**，再点「复制接入码」，粘贴后按回车。输入时不显示字符。接入码含一次性凭据，默认 15 分钟有效。请勿在 Shell 提示符下粘贴或保存到文件中，用完清空剪贴板。过期或遗失时可在原节点重新生成。
 4. 审阅本机变更计划，按终端提示确认。在 Center 等待配对完成和最新心跳。可选「配置网络」或「稍后配置」。启用网络能力前，在目标主机核对接口、受保护端口、目标范围和转发计划并单独授权。
 
-**中途断开怎么办？** 如果 Center 已显示配对成功但尚无心跳，先核对服务状态、9445 端口和系统时间。若上次未完成本机确认，点「复制继续接入命令」，在同一台 VPS 上执行。若签发后连接中断、本机缺少 `agent.pem`，Agent 1.1.0 可用「复制证书恢复命令」取回已签发的公有证书。须保留原私钥和 CA，不能用这条命令迁移节点或恢复已撤销的身份。已有其他 Center 连接时请停止并检查，变更配置使用 `netpop-agent reconfigure`。
+**已安装或希望手动配置？** 也可直接执行「复制不含凭据的命令」的内容，或将公开配置保存为 `/etc/netpop/connect.json`（root:root，0600），执行 `/usr/local/sbin/netpop-agent connect`。这两种方式在 Agent 提示时使用「复制一次性凭据」，无需完整接入码。
+
+**中途断开怎么办？** 如果 Center 已显示配对成功但尚无心跳，先核对服务状态、9445 端口和系统时间。若上次未完成本机确认，点「复制继续接入命令」，在同一台 VPS 上执行。若签发后连接中断、本机缺少 `agent.pem`，Agent 1.1.0 及以上版本可用「复制证书恢复命令」取回已签发的公有证书。须保留原私钥和 CA，不能用这条命令迁移节点或恢复已撤销的身份。已有其他 Center 连接时请停止并检查，变更配置使用 `netpop-agent reconfigure`。
 
 只有心跳表示管理连接已通。发布业务前仍要按节点指南手动配置 FortiGate，保护 PSK，并验证真实客户端 IP、RPF、来源策略、原入口回程、故障关闭和恢复。真实公网和 FortiGate 多入口尚待实机验收。
 
@@ -152,7 +149,7 @@ environment:
 | `MYSQL_PASSWORD` | 是 | 无 | 初始化 MySQL 的 `netpop` 用户，Center 使用同一密码连接数据库 |
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 和 Agent 共用的主机。仅填域名或 IP 时链接使用 HTTPS 443，其他 Web 端口须写出，如 `panel.example.com:8443`。Agent 固定 9445 |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
-| `NETPOP_VERSION` | 否 | `1.1.0` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_VERSION` | 否 | `1.1.1` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
 
 ### 可选的 Center 服务设置
@@ -194,9 +191,9 @@ environment:
 
 ## 更新版本
 
-**从 1.0.0 升级到 1.1.0**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
+**从 1.0.0 或 1.1.0 升级到 1.1.1**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
 
-在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.1.0` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 Agent。
+在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.1.1` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
