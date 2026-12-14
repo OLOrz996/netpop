@@ -1,3 +1,14 @@
+# 本机安装只改前两项密码。分别用不同的随机十六进制字符串替换双引号内的整段内容，保留 & 后的名称。
+# 远程访问网页时，将 NETPOP_WEB_HOST 改为服务器地址，例如 192.168.1.10。
+# 远程 Agent 接入时，同时设置 NETPOP_CONTROL_HOST 和 NETPOP_CONTROL_ORIGIN，例如 192.168.1.10 和 https://192.168.1.10:9445。
+# 也可保持此文件原样，在同目录 .env 中设置两项密码和可选的 NETPOP_HOST。
+x-netpop:
+  MYSQL_ROOT_PASSWORD: &mysql_root_password "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in compose.yaml or .env}"
+  MYSQL_PASSWORD: &mysql_password "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in compose.yaml or .env}"
+  NETPOP_WEB_HOST: &web_host "${NETPOP_WEB_HOST:-${NETPOP_HOST:-localhost}}"
+  NETPOP_CONTROL_HOST: &control_host "${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}"
+  NETPOP_CONTROL_ORIGIN: &control_origin "${NETPOP_CONTROL_ORIGIN:-https://${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}:${NETPOP_CONTROL_PORT:-9445}}"
+
 name: netpop-center
 
 services:
@@ -7,8 +18,8 @@ services:
     environment:
       MYSQL_DATABASE: netpop
       MYSQL_USER: netpop
-      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
-      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+      MYSQL_PASSWORD: *mysql_password
+      MYSQL_ROOT_PASSWORD: *mysql_root_password
       MYSQL_ROOT_HOST: localhost
     volumes:
       - "${NETPOP_DATA_DIR:-./data}/mysql:/var/lib/mysql"
@@ -39,15 +50,15 @@ services:
     environment:
       NETPOP_MYSQL_ADDR: mysql:3306
       NETPOP_MYSQL_USER: netpop
-      NETPOP_MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
-      NETPOP_WEB_HOST: "${NETPOP_WEB_HOST:-${NETPOP_HOST:-localhost}}"
+      NETPOP_MYSQL_PASSWORD: *mysql_password
+      NETPOP_WEB_HOST: *web_host
       NETPOP_WEB_PORT: "${NETPOP_WEB_PORT:-8443}"
       NETPOP_WEB_ORIGIN: "${NETPOP_WEB_ORIGIN:-}"
       NETPOP_WEB_SETUP_MODE: ephemeral
       NETPOP_HEALTH_FILE: "${NETPOP_HEALTH_FILE:-}"
-      NETPOP_CONTROL_HOST: "${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}"
+      NETPOP_CONTROL_HOST: *control_host
       NETPOP_CONTROL_BIND: "${NETPOP_CONTROL_BIND:-0.0.0.0}"
-      NETPOP_CONTROL_ORIGIN: "${NETPOP_CONTROL_ORIGIN:-https://${NETPOP_CONTROL_HOST:-${NETPOP_HOST:-localhost}}:${NETPOP_CONTROL_PORT:-9445}}"
+      NETPOP_CONTROL_ORIGIN: *control_origin
     volumes:
       - /etc/ssl/certs:/etc/ssl/certs:ro
       - "${NETPOP_DATA_DIR:-./data}/center:/data"

@@ -1,44 +1,44 @@
 # NetPoP 1.0.0-rc.4 部署指南
 
-适用于同版发行附件和全新安装。请等 [RC.4 的附件与镜像](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0-rc.4) 齐备后再执行下载命令。已有部署请先备份并保留原版本、目录和项目名，本版不迁移旧数据。
+以下步骤使用 [RC.4 预发布镜像](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0-rc.4) 全新安装。已有部署请先备份并保留原项目名、配置和数据目录。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
 ## 安装 Center
 
-准备 Linux amd64 或 arm64 主机，安装 Docker 和 Compose v2。下方示例使用 Bash、curl、sha256sum、awk 和 OpenSSL。只需一个 Compose 文件，启动 Center 和 MySQL 两个容器。
+准备 Linux amd64 或 arm64 主机及 Docker Compose v2。只需要一个文件，启动 Center 和 MySQL 两个容器。**管理页面默认监听 0.0.0.0:8443，Agent 注册与控制监听 0.0.0.0:9445**。请提前通过防火墙限制访问。管理页可使用 WAF，同时防止绕过 WAF 直连。
 
-**Web 默认监听 0.0.0.0:8443，Agent 注册与管理默认监听 0.0.0.0:9445。** 请先用防火墙限制来源。Web 也可以使用 WAF。使用 WAF 时也要阻止绕过 WAF 直接访问宿主端口。若只允许本机访问，在启动前分别将 `NETPOP_WEB_BIND=127.0.0.1` 和 `NETPOP_CONTROL_BIND=127.0.0.1` 写入下方的 `.env`。
-
-在 Center 主机的可信终端执行整段命令。它会在家目录创建全新部署目录，核对发行附件，自动生成两个独立的随机数据库密码。已存在目录时不会覆盖。
-
-```sh
-(
-  set -euo pipefail
-  umask 077
-  cd "$HOME"
-  mkdir netpop-center
-  cd netpop-center
-  base=https://github.com/OLOrz996/netpop/releases/download/v1.0.0-rc.4
-  curl -q -fsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml -o compose.yaml
-  curl -q -fsSL --proto '=https' --proto-redir '=https' "$base/SHA256SUMS" -o SHA256SUMS
-  awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
-  openssl rand -hex 32 | sed 's/^/MYSQL_ROOT_PASSWORD=/' > .env
-  openssl rand -hex 32 | sed 's/^/MYSQL_PASSWORD=/' >> .env
-)
-```
-
-主分支更新后若与同版 SHA256SUMS 不匹配，请停止并确认目标版本，勿跳过校验。校验成功后进入 `~/netpop-center`。如果已手动下载并校验同版文件，也可自行创建权限 0600 的 `.env`，设置 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD`。不要把密码发到聊天、截图或日志中。请限制 Docker 管理权限，容器配置和 `.env` 包含数据库凭据。
-
-**从另一台设备访问**，请在 `.env` 中追加 `NETPOP_HOST=192.168.1.10`，把示例替换为服务器实际 IP 或域名。仅在本机使用可以跳过。要改变默认的 `./data` 数据目录，在首次启动前追加 `NETPOP_DATA_DIR=/srv/netpop-data`。
+1. 在源码仓库外新建私有空目录，直接[下载 compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 保存到该目录。也可以从项目首页「快速部署」展开并复制整个 YAML 代码块，保存为 `compose.yaml`。
+2. 修改顶部 `x-netpop` 下的两个密码。保留 `&mysql_root_password`、`&mysql_password` 及双引号，替换引号内的整段占位内容。建议用密码管理器分别生成两个不同的随机十六进制字符串，每个至少 32 位。请勿使用含 `$` 的密码，避免被 Compose 当作变量。
+3. 若只用本机浏览器，其他设置保持原样。从另一台设备打开网页时，设置 `NETPOP_WEB_HOST` 为实际访问的 IP 或域名。需要接入远程节点时，再设置[两个控制地址字段](#地址与端口)。
+4. 在 `compose.yaml` 所在目录执行下面两条命令。无需另建 `.env` 或运行安装脚本。
 
 ```sh
-cd "$HOME/netpop-center" &&
-docker compose up -d &&
+docker compose up -d
 docker compose logs -f center
 ```
 
-看到管理地址、站点证书指纹和一次性初始化链接后按 Ctrl+C 退出日志查看，容器会继续运行。请勿分享日志。今后所有 Compose 命令都从部署目录执行。
+看到管理地址、站点证书指纹和一次性初始化链接后按 Ctrl+C 退出日志查看，容器会继续运行。请勿分享日志、包含密码的模板或渲染后的完整配置。今后所有 Compose 命令都在此部署目录运行。
+
+### 图形界面部署
+
+Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模板。群晖 Container Manager 可尝试用「项目」导入该文件。部署后查看 `center` 容器日志。以上环境尚未实测，实际支持取决于 Compose 解析、挂载权限和网络配置。这里不涵盖 Docker Swarm。
+
+- 若界面不接受相对宿主路径，或无法确认项目目录是否持久化，请在首次部署前将模板两处 `${NETPOP_DATA_DIR:-./data}` 整体换成同一个**宿主机绝对路径**，例如 `/volume1/docker/netpop/data`。保留后面的 `/mysql:/var/lib/mysql` 和 `/center:/data`，不要让两个容器共用同一个子目录。
+- 路径必须位于实际运行容器的机器上。请确认目录可持久写入，宿主机的 `/etc/ssl/certs` 可挂载，编辑器支持 YAML 锚点和环境变量插值。若平台无法满足这些条件，请使用 Linux 主机上的 Docker Compose v2。
+- 有权限查看 Stack、项目文件或 Docker 环境的人可能看到密码。请限制管理员权限，勿把填好密码的模板提交到仓库。
+
+### 模板与校验
+
+**当前可编辑模板**使用 RC.4 镜像，主分支下载文件与首页模板一致。修改前可运行 `sha256sum compose.yaml`，本次修订的 SHA-256 为 `a0daf31fa8b81b9f93581a739fd0aa52635f328ec8599aaec1cb4bf1869c1cf8`。复制时改变换行也会影响摘要，建议用下载的原文件核验。主分支会更新，若不匹配，请先确认部署指南与下载文件属于同一修订。
+
+**RC.4 原始下载文件**通过环境变量传入密码，原版没有顶部设置区。如果选择此方式，在另一空目录中下载[固定版本的原始文件](https://raw.githubusercontent.com/OLOrz996/netpop/61689228e37af2d4f2e1bcecba990a5ea8cafbb7/compose.yaml)，并获取[RC.4 校验清单](https://github.com/OLOrz996/netpop/releases/download/v1.0.0-rc.4/SHA256SUMS)。此清单不适用于当前可编辑模板。修改文件前在该目录核对摘要，缺项、重复或不匹配时停止使用该下载文件。
+
+```sh
+awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
+```
+
+RC.4 原始文件通过校验后，可以在同目录的私有 `.env` 文件中分别设置 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD`。如果使用同一地址访问网页和连接 Agent，再加一行 `NETPOP_HOST=192.168.1.10` 并换成实际地址。首页模板保持占位内容不变时也可以使用这种方式。若已直接写入字面值，对应的环境变量不会再覆盖它们。
 
 ## 初始化和登录
 
@@ -70,7 +70,7 @@ bash install-agent.sh 1.0.0-rc.4
 
 1. 在「节点管理 → 添加节点」沿用或编辑节点 ID，点「配置接入」。已安装可跳过安装命令。默认由 Agent 主动连接，无需新增 VPS 入站端口。只需管理心跳时选择「仅管理连接」。
 2. 点「生成接入命令」。选择以下一种方式在 VPS 上执行，保持网页打开。
-   - **一次性命令**。已安装用「复制接入命令」，未安装用「复制安装并接入命令」。在目标 VPS 的 root 交互式 Bash 执行。命令含短时凭据，由 Bash 经标准输入传递给 Agent，可能保留在历史记录、剪贴板或终端录制中。使用后清理剪贴板，勿分享或截图。
+   - **一次性命令**。已安装用「复制接入命令」，未安装用「复制安装并接入命令」。在目标 VPS 的 root 交互式 Bash 执行。命令含短时凭据，由 Bash 经标准输入传递给 Agent。仅在已停用历史记录、终端录制和剪贴板同步的私密终端使用。无法确认时请用分步方式。使用后清理剪贴板，勿分享或截图。
    - **分步接入**。共享终端请展开「分步接入或手动修改配置文件」，复制不含凭据的命令，待 Agent 提示再单独粘贴一次性凭据。
    - **手动配置**。在同一区域复制配置文件，保存为 `/etc/netpop/connect.json`，属主 root:root，权限 0600。核对设置后执行 `/usr/local/sbin/netpop-agent connect`，待提示再粘贴配对凭据。
 3. 配对凭据默认 5 分钟有效。过期后在原页面重新生成，无需再填写连接设置。切勿把凭据保存到 JSON。
@@ -80,11 +80,15 @@ bash install-agent.sh 1.0.0-rc.4
 
 ## 地址与端口
 
-例如 Center 的私网 IP 是 `10.8.0.1` 且 VPS 能访问它，在原 `.env` 中保留密码等其他值，添加或更新以下一行。
+例如服务器私网地址是 `10.8.0.1`，浏览器和 VPS 都能访问它。请在首页模板顶部将以下字段的引号内容分别改成表中示例。若实际网络不同，替换为各自能访问的地址。
 
-```dotenv
-NETPOP_HOST=10.8.0.1
-```
+| 顶部设置 | 示例 | 适用场景 |
+| --- | --- | --- |
+| `NETPOP_WEB_HOST` | `10.8.0.1` | 远程浏览器打开管理页 |
+| `NETPOP_CONTROL_HOST` | `10.8.0.1` | Agent 校验控制证书的主机名或 IP |
+| `NETPOP_CONTROL_ORIGIN` | `https://10.8.0.1:9445` | Agent 接入地址，主机名或 IP 必须与上一项一致 |
+
+只改 `NETPOP_CONTROL_HOST` 的字面值不会自动拼接访问地址，需要同时改 `NETPOP_CONTROL_ORIGIN`。若保留模板中的变量表达式，可以改用 `.env` 的 `NETPOP_HOST` 一次设定三项。下表列出可选的环境变量。首次启动前可以指定 `NETPOP_DATA_DIR=/srv/netpop-data`。仅需本机访问时，可以将 `NETPOP_WEB_BIND` 和 `NETPOP_CONTROL_BIND` 设为 `127.0.0.1`。
 
 执行 `docker compose up -d`。Center 重建时会按新主机名更新内置站点和控制证书，保留原 CA。重新核对最新站点指纹。若 Agent 已连接旧地址，请安排可达的过渡路径并逐台更新，改证书不会修改远端配置。
 
@@ -111,13 +115,13 @@ NETPOP_HOST=10.8.0.1
 
 内置 Web 证书自动续期并在运行时重新加载。CA、私钥或数据损坏时应恢复可信备份，勿删除目录重新签发。Web 与控制证书独立。托管控制连接会尝试续期，长期离线导致身份失效的节点需重新配对。
 
-地址不匹配时，在 `.env` 设置正确的 `NETPOP_WEB_HOST` 后执行 `docker compose up -d`。在可信终端核对最新日志中的站点指纹。若希望消除浏览器信任提示，可在「系统设置 → 安全与证书」下载 Web 公共 CA 并导入受信任的浏览器。仅因 CA 未受信任而提示且浏览器允许继续时，可在核对后选择继续，无需导出 CA。
+地址不匹配时，在模板顶部或对应环境设置中修正 `NETPOP_WEB_HOST` 后执行 `docker compose up -d`。在可信终端核对最新日志中的站点指纹。若希望消除浏览器信任提示，可在「系统设置 → 安全与证书」下载 Web 公共 CA 并导入受信任的浏览器。仅因 CA 未受信任而提示且浏览器允许继续时，可在核对后选择继续，无需导出 CA。
 
 **使用自有站点证书**时，在 `center` 服务的 `volumes` 追加 `- ./external:/external:ro`，放入完整证书链 `cert.pem` 和私钥 `key.pem`。仅授权容器中 Web 用户 1001:1000 读取私钥。使用私有 CA 时请提供 `ca.pem` 供健康检查信任。令 `NETPOP_WEB_HOST` 与证书名称匹配，首次挂载后执行 `docker compose up -d`。外部证书自行续期，更换后重启 Center。
 
 ## 更新版本
 
-RC.4 在 GitHub 标为预发布版，Docker Hub 的 `latest` 也可能指向候选版。建议按发行号固定镜像版本。在「系统设置 → 版本更新」检查 GitHub 最近的正式版和候选版，阅读对应发行说明。升级页会检查最近 24 小时内的归档状态。先确认模板和数据库兼容性、核对 Agent 版本，验证备份能恢复。只有同一模板支持目标版本时，更新 `.env` 的 `NETPOP_VERSION`，再执行下面的命令。
+RC.4 在 GitHub 标为预发布版，Docker Hub 的 `latest` 也可能指向候选版。建议按发行号固定镜像版本。在「系统设置 → 版本更新」检查 GitHub 最近的正式版和候选版，阅读对应发行说明。升级页会检查最近 24 小时内的归档状态。先确认模板和数据库兼容性、核对 Agent 版本，验证备份能恢复。只有同一模板支持目标版本时，修改发行模板中 `NETPOP_VERSION` 的默认版本号，或在可选的 `.env` 中设置 `NETPOP_VERSION`，再执行下面的命令。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
@@ -131,7 +135,7 @@ docker compose ps
 ## 备份和恢复
 
 1. 在「系统设置 → 备份与恢复」点「生成并下载恢复私钥」，保存到可信离线位置。私钥只在浏览器生成，不上传。确认保存后提交公钥。核对浏览器显示的 SHA-256 指纹，在可信部署主机执行页面给出的 `docker compose exec center /netpop-center backup trust 指纹`，再刷新页面。勿覆盖旧归档对应的私钥。
-2. 打开「系统设置 → 备份与恢复」，刷新后立即备份或设置备份周期和保留份数。下载加密归档并校验摘要。另行保护 `compose.yaml`、`.env`、外部证书及 Agent 本机数据。归档涵盖业务表、签发材料及内置证书。业务数据与字段开销合计上限 64 MiB，超限时请停机备份完整数据目录并核对数据库一致性。另存备份策略。恢复后需要重新登录和重新生成未使用的配对凭据。密文校验不等于恢复演练。
+2. 打开「系统设置 → 备份与恢复」，刷新后立即备份或设置备份周期和保留份数。下载加密归档并校验摘要。另行保护 `compose.yaml`、可选的 `.env`、外部证书及 Agent 本机数据。归档涵盖业务表、签发材料及内置证书。业务数据与字段开销合计上限 64 MiB，超限时请停机备份完整数据目录并核对数据库一致性。另存备份策略。恢复后需要重新登录和重新生成未使用的配对凭据。密文校验不等于恢复演练。
 3. 在隔离主机准备同版配置、全新目录和独立项目名。检查所有绝对路径不会指向原数据，阻断到现有节点的连接。将下方占位路径替换为真实绝对路径后执行。
 
 ```sh
