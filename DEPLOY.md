@@ -2,7 +2,7 @@
 
 以下步骤使用 [RC.4 预发布镜像](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0-rc.4) 全新安装。已有部署请先备份并保留原项目名、配置和数据目录。
 
-[安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
+[安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
 ## 安装 Center
 
@@ -38,7 +38,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
 ```
 
-RC.4 原始文件通过校验后，可以在同目录的私有 `.env` 文件中分别设置 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD`。如果使用同一地址访问网页和连接 Agent，再加一行 `NETPOP_HOST=192.168.1.10` 并换成实际地址。首页模板保持占位内容不变时也可以使用这种方式。若已直接写入字面值，对应的环境变量不会再覆盖它们。
+RC.4 原始文件通过校验后，请按 [.env 示例](#env-示例)配置。
 
 ## 初始化和登录
 
@@ -88,26 +88,82 @@ bash install-agent.sh 1.0.0-rc.4
 | `NETPOP_CONTROL_HOST` | `10.8.0.1` | Agent 校验控制证书的主机名或 IP |
 | `NETPOP_CONTROL_ORIGIN` | `https://10.8.0.1:9445` | Agent 接入地址，主机名或 IP 必须与上一项一致 |
 
-只改 `NETPOP_CONTROL_HOST` 的字面值不会自动拼接访问地址，需要同时改 `NETPOP_CONTROL_ORIGIN`。若保留模板中的变量表达式，可以改用 `.env` 的 `NETPOP_HOST` 一次设定三项。下表列出可选的环境变量。首次启动前可以指定 `NETPOP_DATA_DIR=/srv/netpop-data`。仅需本机访问时，可以将 `NETPOP_WEB_BIND` 和 `NETPOP_CONTROL_BIND` 设为 `127.0.0.1`。
+只改 `NETPOP_CONTROL_HOST` 的字面值不会自动拼接访问地址，需要同时改 `NETPOP_CONTROL_ORIGIN`。保留原占位表达式时，可按 [.env 示例](#env-示例)用 `NETPOP_HOST` 一次设定三项。端口和监听范围见 [Center 环境变量](#center-环境变量)。
 
 执行 `docker compose up -d`。Center 重建时会按新主机名更新内置站点和控制证书，保留原 CA。重新核对最新站点指纹。若 Agent 已连接旧地址，请安排可达的过渡路径并逐台更新，改证书不会修改远端配置。
 
-| 变量 | 默认值 | 用途 |
-| --- | --- | --- |
-| `NETPOP_HOST` | localhost | Web 和控制证书的默认访问名称 |
-| `NETPOP_WEB_BIND` / `NETPOP_WEB_PORT` | 0.0.0.0 / 8443 | Web 宿主监听地址和端口 |
-| `NETPOP_CONTROL_BIND` / `NETPOP_CONTROL_PORT` | 0.0.0.0 / 9445 | Agent 注册和管理共用端口，只向指定 VPS 放行 |
-| `NETPOP_WEB_HOST` / `NETPOP_CONTROL_HOST` | 继承 NETPOP_HOST | 分别覆盖 Web 和控制访问名称 |
-| `NETPOP_WEB_ORIGIN` | 空 | 指定后仅接受该 HTTPS 站点。未指定时仍要求写请求同源 |
-| `NETPOP_CONTROL_ORIGIN` | 由控制地址和端口生成 | 端口映射时指定外部 HTTPS 地址 |
-| `NETPOP_DATA_DIR` | ./data | 数据根目录，内含 center 和 mysql |
-| `NETPOP_VERSION` | 同版发行号 | 发行模板的 Center 镜像版本 |
-
-地址写 IP 或域名，监听地址必须是本机实际拥有的 IPv4 或对应的通配地址。ORIGIN 使用完整 HTTPS 地址，不带路径。使用 WAF 时保留原 Host 和 Origin，避免绕开登录和 TLS。MySQL 不发布宿主端口。
+使用 WAF 时保留原 Host 和 Origin，避免绕开登录和 TLS。
 
 在「系统设置 → 安全与证书」或「添加节点」中查看地址自检。它只验证 Center 侧配置，不能代替从 VPS 实际连接。
 
 若改为「Center 主动连接 Agent」，请填写 Center 可达的 Agent 主机名或 IP，指定 VPS 监听地址并仅允许 Center 连接对应端口（默认 TCP 9443）。在线配对时仍需 Agent 能访问 9445。
+
+## .env 示例
+
+如果希望升级模板时保留自己的配置，安装时跳过直接修改模板的第 2、3 步。保留 `x-netpop` 下所有原始占位表达式，在 `compose.yaml` 同目录创建仅本人可读写的 `.env`（Linux 权限 0600）。将以下内容复制进去，**两行等号后都必须填入自己的密码**。用密码管理器分别生成两个不同的随机十六进制字符串，每个至少 32 位。没有默认密码。
+
+```dotenv
+MYSQL_ROOT_PASSWORD=
+MYSQL_PASSWORD=
+
+# 从其他设备访问时取消下一行注释，换成实际服务器 IP 或域名
+# NETPOP_HOST=192.168.1.10
+
+# 网页和节点使用不同域名时，分别覆盖上面的地址
+# NETPOP_WEB_HOST=admin.example.com
+# NETPOP_CONTROL_HOST=nodes.example.com
+
+# 按需修改宿主端口，或仅允许本机访问管理页
+# NETPOP_WEB_PORT=8444
+# NETPOP_CONTROL_PORT=9446
+# NETPOP_WEB_BIND=127.0.0.1
+
+# 首次部署前可指定持久化目录
+# NETPOP_DATA_DIR=/srv/netpop-data
+```
+
+在部署目录执行 `docker compose config -q` 检查配置，再按[安装步骤](#安装-center)启动并查看日志。以后修改环境变量后重新执行 `docker compose up -d`，单纯重启不会加载新环境。不要提交或分享 `.env`、完整的 `docker compose config` 输出或含密码的截图。已有数据库不会因修改这两项密码而自动改密，直接修改可能导致连接失败。
+
+## Center 环境变量
+
+以下是**发行版 Compose 模板**支持从宿主机传入的全部设置。默认在部署目录执行命令时，已导出的 shell 变量优先于同目录 `.env`，随后使用模板默认值。两个密码缺失或为空会阻止启动，可选项为空则使用默认值。已替换成固定文本的字段不再读取同名变量，其他字段也不会引用你填入的固定文本。
+
+| 变量 | 必填 | 默认值 | 用途和取值示例 |
+| --- | --- | --- | --- |
+| `MYSQL_ROOT_PASSWORD` | 是 | 无 | 初始化 MySQL 管理员密码，仅交给数据库容器 |
+| `MYSQL_PASSWORD` | 是 | 无 | 初始化 MySQL 的 `netpop` 用户，Center 使用同一密码连接数据库 |
+| `NETPOP_HOST` | 否 | `localhost` | Web 和控制服务共用的访问名称，例如 `192.168.1.10`，不改变监听范围 |
+| `NETPOP_WEB_HOST` | 否 | 继承 `NETPOP_HOST` | Web 证书名称与默认登录地址，例如 `admin.example.com` |
+| `NETPOP_WEB_BIND` | 否 | `0.0.0.0` | 管理页宿主监听 IP，例如 `127.0.0.1` |
+| `NETPOP_WEB_PORT` | 否 | `8443` | 管理页宿主 TCP 端口，例如 `8444`，容器内仍为 8443 |
+| `NETPOP_WEB_ORIGIN` | 否 | 空 | 指定后仅接受该 HTTPS 站点，例如 `https://admin.example.com`。空值允许不同访问地址，写请求仍须同源 |
+| `NETPOP_CONTROL_HOST` | 否 | 继承 `NETPOP_HOST` | 控制证书名称，例如 `nodes.example.com` |
+| `NETPOP_CONTROL_BIND` | 否 | `0.0.0.0` | 注册与控制共用的宿主监听 IP，例如 `10.8.0.1`，仅向指定 VPS 放行 |
+| `NETPOP_CONTROL_PORT` | 否 | `9445` | 注册与控制的宿主 TCP 端口，例如 `9446`，容器内仍为 9445 |
+| `NETPOP_CONTROL_ORIGIN` | 否 | 由控制主机名和宿主端口拼成 HTTPS 地址 | 指定后覆盖自动生成的接入地址，例如 `https://nodes.example.com:9446`。主机名须匹配控制证书 |
+| `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
+| `NETPOP_VERSION` | 否 | `1.0.0-rc.4` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
+| `NETPOP_HEALTH_FILE` | 否 | 空 | 服务监测 JSON 的容器内路径，留空关闭该组监测。首次初始化完成后，在宿主机 `./data/center/tls/web/health.json`（默认数据目录）准备不超过 64 KiB 的普通文件，属组 1000，权限 0640，再设为 `/data/tls/web/health.json` |
+
+访问名称只填 IP 或域名。两个宿主端口须为 1 至 65535 的可用 TCP 端口，监听地址须为本机 IPv4 或通配地址。显式设置的 HTTPS 地址不带路径、查询参数和片段，也不会自动修改证书名称或端口映射。详见[地址与端口](#地址与端口)。
+
+### 容器内部和直接启动变量
+
+下面这些变量由模板固定设置、进程自动设置或仅供自定义启动使用。**只在宿主机 `.env` 写入这些变量不会生效**。标准安装请保留默认值，无需自行传入。
+
+| 变量 | 配置来源和用途 |
+| --- | --- |
+| `MYSQL_DATABASE`、`MYSQL_USER`、`MYSQL_ROOT_HOST` | MySQL 容器固定为 `netpop`、`netpop`、`localhost`。数据库不发布宿主端口 |
+| `NETPOP_MYSQL_ADDR`、`NETPOP_MYSQL_USER` | Center 连接数据库所需的地址和用户，模板传入 `mysql:3306` 和 `netpop`。原生直启连接数据库时须显式提供 |
+| `NETPOP_MYSQL_PASSWORD`、`NETPOP_MYSQL_PASSWORD_FILE` | Center 进程必须且只能选一种。模板将 `MYSQL_PASSWORD` 传给前者，后者供自定义部署指定进程可读的密码文件路径 |
+| `NETPOP_WEB_SETUP_MODE` | 模板固定为 `ephemeral`，启用短时首设链接。原生直启留空时不启用临时链接 |
+| `NETPOP_SUPERVISED_WEB` | 守护进程仅为托管的 Web 子进程设置为 `1`，用于权限隔离检查等内部逻辑，勿手动设置 |
+| `NETPOP_UID`、`NETPOP_GID` | 控制和备份进程的非 root 用户和组，默认均为 `1000`。Web 默认使用独立用户 `1001` 和相同组，改动可能破坏文件权限 |
+| `NETPOP_BACKUP_STATUS_DIR` | Web 读取备份状态记录的目录，默认 `/data/backup-status`，不改变归档存储路径 |
+| `NETPOP_RELEASE_PUBLIC_KEY` | 自定义发行验签公钥文件路径，默认使用内嵌公钥。更改会影响发行信任，请保留默认值 |
+
+原生直启 `web` 时，监听和浏览器站点分别由 `-listen`、`-origin` 指定，默认是 `127.0.0.1:8443` 和 `https://127.0.0.1:8443`。`-health-file` 显式指定时优先于 `NETPOP_HEALTH_FILE`。Compose 的宿主端口映射只在容器部署时适用。
 
 ## 证书管理
 

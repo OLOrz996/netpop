@@ -107,6 +107,21 @@ networks:
 
 只在本机查看页面时，仅改两个密码。请限制文件读取权限，勿提交密码或分享部署配置。**8443 和 9445 默认监听所有 IPv4 网卡**，启动前用防火墙限制可信来源。Web 可置于 WAF 后并禁止绕过。
 
+<details>
+<summary>用 .env 配置密码和访问地址（可选）</summary>
+
+如果已直接修改模板，可跳过此项。使用 `.env` 时，保留模板原文，在 `compose.yaml` 同目录新建 `.env`，复制以下内容。前两行的等号后分别填入不同的随机密码，留空会阻止启动。
+
+```dotenv
+MYSQL_ROOT_PASSWORD=
+MYSQL_PASSWORD=
+NETPOP_HOST=localhost
+```
+
+如果网页和 Agent 共用一个地址，将 `localhost` 改为两者都能访问的服务器 IP 或域名。只写主机名，不带协议和端口。请限制 `.env` 的读取权限。分开设置地址、修改端口或更改数据目录，见 [Center 环境变量](DEPLOY.md#center-环境变量)和[更多 .env 示例](DEPLOY.md#env-示例)。
+
+</details>
+
 ### 3. 启动并登录
 
 在 `compose.yaml` 所在目录运行以下命令。
