@@ -4,7 +4,7 @@
 
 ## 快速部署
 
-[1.0.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0) 是后续升级的兼容基线。**从候选版切换时请先备份，使用新目录和空数据库安装。** 不支持将 RC.5 等候选版的数据库直接挂载到正式版。
+[1.1.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.0) 支持从 1.0.0 [原地升级](DEPLOY.md#更新版本)。备份后先升级 Center，再逐台更新 Agent，无需重新配对。候选版请备份后使用新目录和空数据库安装。
 
 准备一台装有 Docker Compose v2 的 Linux 主机。只需一个文件，启动 Center 和 MySQL 两个容器。
 
@@ -48,7 +48,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.0.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.1.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -134,9 +134,9 @@ docker compose logs -f center
 
 ## 接入第一台 VPS
 
-在「节点管理 → 添加节点」选择「配置接入」，生成命令。建议使用[分步接入](DEPLOY.md#接入-center)，在目标 VPS 的 root 终端执行不含凭据的命令，按提示单独输入短时配对凭据，避免写入历史记录。
+在「节点管理 → 添加节点」填写名称，点击「生成接入命令」。在 VPS 的 root 终端按[接入指南](DEPLOY.md#接入-center)执行。未安装时自动安装，已有 Agent 时直接复用。默认只接通管理连接，看到心跳后可继续配置网络。
 
-也可[只安装 Agent 并注册服务](DEPLOY.md#安装-agent)，稍后再连接。看到心跳只代表管理连接正常。
+也可[只安装 Agent 并注册服务](DEPLOY.md#安装-agent)，稍后再连接。
 
 [备份和恢复](DEPLOY.md#备份和恢复) · [更新版本](DEPLOY.md#更新版本) · [启动排查](DEPLOY.md#启动排查)
 
