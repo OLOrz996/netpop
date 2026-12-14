@@ -4,7 +4,7 @@
 
 ## 快速部署
 
-[1.0.0-rc.5 候选版](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0-rc.5) 面向全新安装。已有部署请先备份，保留原配置和数据目录。
+[1.0.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0) 是后续升级的兼容基线。**从候选版切换时请先备份，使用新目录和空数据库安装。** 不支持将 RC.5 等候选版的数据库直接挂载到正式版。
 
 准备一台装有 Docker Compose v2 的 Linux 主机。只需一个文件，启动 Center 和 MySQL 两个容器。
 
@@ -48,7 +48,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.0.0-rc.5}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.0.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"

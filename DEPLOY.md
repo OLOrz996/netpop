@@ -1,6 +1,6 @@
-# NetPoP 1.0.0-rc.5 部署指南
+# NetPoP 1.0.0 部署指南
 
-本指南适用于 [1.0.0-rc.5 候选版](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0-rc.5) 全新安装。已有部署请先备份并保留原项目名、配置和数据目录。不要将新模板直接用于旧版数据库。
+本指南适用于 [1.0.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.0.0) 全新安装。1.0.0 是后续升级的兼容基线。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -30,7 +30,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 
 ### 模板与校验
 
-使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.0.0-rc.5/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
+使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.0.0/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
 
 ```sh
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
@@ -53,13 +53,13 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 在 Debian 12/13 amd64 或 arm64 的 VPS 上准备 systemd、Bash、curl、OpenSSL 3、coreutils、根证书和到 GitHub 的网络连接，保留 SSH 和控制台恢复通道。安装无需指定 Center、节点 ID、配对凭据或业务配置。
 
 - **已有 Center**，在「节点管理 → 添加节点」点「复制安装命令」，在 VPS 的 root 交互终端执行。命令先核对脚本摘要，再由脚本验证签名清单与二进制。
-- **还没有 Center**，在全新私有目录下载主分支脚本与同版发行校验清单。省略版本号时，脚本从公开发行页选择最新版本，可能含预发布版。
+- **还没有 Center**，在全新私有目录下载主分支脚本与同版发行校验清单。省略版本号时，脚本读取公开仓库 `compose.yaml` 中的版本，可能含预发布版。
 
 ```sh
 curl -q -fsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/OLOrz996/netpop/main/install-agent.sh -o install-agent.sh &&
-curl -q -fsSL --proto '=https' --proto-redir '=https' https://github.com/OLOrz996/netpop/releases/download/v1.0.0-rc.5/SHA256SUMS -o SHA256SUMS &&
+curl -q -fsSL --proto '=https' --proto-redir '=https' https://github.com/OLOrz996/netpop/releases/download/v1.0.0/SHA256SUMS -o SHA256SUMS &&
 awk '$2 == "install-agent.sh" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  install-agent.sh"}' SHA256SUMS | sha256sum -c - &&
-bash install-agent.sh 1.0.0-rc.5
+bash install-agent.sh 1.0.0
 ```
 
 安装后注册系统服务，进入待接入状态。无需立即配对。安装阶段不启用网络转发。
@@ -150,7 +150,7 @@ environment:
 | `MYSQL_PASSWORD` | 是 | 无 | 初始化 MySQL 的 `netpop` 用户，Center 使用同一密码连接数据库 |
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 和 Agent 共用的主机。仅填域名或 IP 时链接使用 HTTPS 443，其他 Web 端口须写出，如 `panel.example.com:8443`。Agent 固定 9445 |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
-| `NETPOP_VERSION` | 否 | `1.0.0-rc.5` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_VERSION` | 否 | `1.0.0` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
 
 ### 可选的 Center 服务设置
@@ -192,7 +192,7 @@ environment:
 
 ## 更新版本
 
-RC.5 是 GitHub 预发布版，Docker Hub 的 `latest` 会随本次发布更新。建议按发行号固定镜像版本。在「系统设置 → 版本更新」检查 GitHub 最近的正式版和候选版，阅读对应发行说明。升级页会检查最近 24 小时内的归档状态。先确认模板和数据库兼容性、核对 Agent 版本，验证备份能恢复。只有同一模板支持目标版本时，修改发行模板中 `NETPOP_VERSION` 的默认版本号，或在可选的 `.env` 中设置 `NETPOP_VERSION`，再执行下面的命令。
+以下步骤适用于从 1.0.0 正式版升级到后续兼容版本。Docker Hub 的 `latest` 会随本次正式发布更新。建议按发行号固定镜像版本。在「系统设置 → 版本更新」检查 GitHub 最近的正式版和候选版，阅读对应发行说明。升级页会检查最近 24 小时内的归档状态。先确认模板和数据库兼容性、核对 Agent 版本，验证备份能恢复。只有同一模板支持目标版本时，修改发行模板中 `NETPOP_VERSION` 的默认版本号，或在可选的 `.env` 中设置 `NETPOP_VERSION`，再执行下面的命令。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
