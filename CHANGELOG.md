@@ -1,5 +1,12 @@
 # NetPoP 更新记录
 
+## 1.1.3
+
+- 管理页可以继续使用域名，Agent 通过独立 IPv4 或 IPv6 注册并主动连接 Center。可选变量 `NETPOP_CONTROL_HOST` 只填 IP，端口固定为 TCP 9445。留空时沿用 `NETPOP_HOST` 的主机名。
+- 保持原管理域名时，控制证书覆盖该域名和新 IP，保留原控制 CA 和公钥。现有 Agent 继续使用本机保存的地址。需要切换的节点请按[迁移步骤](DEPLOY.md#agent-直连-ip)在本机执行 `reconfigure`。
+- 从 1.0.0 至 1.1.2 的正式版[升级](DEPLOY.md#更新版本)时，先备份，再升级 Center，确认旧节点心跳后逐台升级 Agent。无需重新配对。旧 Compose 模板若要启用独立 IP，需增加变量透传并重建 Center 容器。
+- 已在隔离环境验证域名与 IP 的 TLS 连接，真实公网和 FortiGate 回程仍待实机验收。
+
 ## 1.1.2
 
 - [安装 Agent](DEPLOY.md#安装-agent) 默认从 GitHub 下载。单独安装和安装并接入均可勾选「使用 GHFast 加速下载」。切换后请重新复制命令。

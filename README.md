@@ -4,7 +4,7 @@
 
 ## 快速部署
 
-[1.1.2 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.2) 支持从 1.0.0、1.1.0 或 1.1.1 [原地升级](DEPLOY.md#更新版本)。备份后先升级 Center，再逐台更新 Agent，无需重新配对。候选版请备份后使用新目录和空数据库安装。
+[1.1.3 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.3) 支持从 1.0.0、1.1.0、1.1.1 或 1.1.2 [原地升级](DEPLOY.md#更新版本)。备份后先升级 Center，再逐台更新 Agent，无需重新配对。候选版请备份后使用新目录和空数据库安装。
 
 准备一台装有 Docker Compose v2 的 Linux 主机。只需一个文件，启动 Center 和 MySQL 两个容器。
 
@@ -48,7 +48,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.1.2}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.1.3}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -66,6 +66,7 @@ services:
     environment:
       NETPOP_MYSQL_PASSWORD: *mysql_password
       NETPOP_HOST: *host
+      NETPOP_CONTROL_HOST: "${NETPOP_CONTROL_HOST:-}"
     volumes:
       - /etc/ssl/certs:/etc/ssl/certs:ro
       - "${NETPOP_DATA_DIR:-./data}/center:/data"
@@ -95,6 +96,7 @@ networks:
 | 所有人 | 将 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD` 分别改为两个不同的随机密码。建议用密码管理器各生成 32 位以上随机字母数字，避免 `$` 被当成变量 |
 | 直连服务器的 8443 端口 | 将 `NETPOP_HOST` 改为 `192.168.1.10:8443` 这样的 IP 或域名加端口 |
 | 反向代理提供 HTTPS 443 | 将 `NETPOP_HOST` 改为外部域名，如 `netpop.example.com`，生成 `https://netpop.example.com` |
+| 管理页走域名，Agent 直连 IP | 可在 `.env` 设置 `NETPOP_CONTROL_HOST=192.0.2.42`，换成节点可达的实际 IP。1.1.2 及更早版本不支持此项 |
 
 只在本机查看页面时，仅改两个密码。请限制文件读取权限，勿提交密码或分享部署配置。**8443 和 9445 默认监听所有 IPv4 网卡**，启动前用防火墙限制可信来源。
 
@@ -109,9 +111,10 @@ networks:
 MYSQL_ROOT_PASSWORD=
 MYSQL_PASSWORD=
 NETPOP_HOST=localhost:8443
+# NETPOP_CONTROL_HOST=192.0.2.42
 ```
 
-远程访问时，将 `localhost:8443` 改为网页和 Agent 都能访问的主机，按上表填写 Web 端口，不带协议。请限制 `.env` 的读取权限。修改端口或更改数据目录，见 [Center 环境变量](DEPLOY.md#center-环境变量)和[更多 .env 示例](DEPLOY.md#env-示例)。
+远程访问时，按上表设置 `NETPOP_HOST`。Agent 默认使用同一主机的 9445 端口。需要独立地址时，见[Agent 直连 IP](DEPLOY.md#agent-直连-ip)。请限制 `.env` 的读取权限。修改端口或更改数据目录，见 [Center 环境变量](DEPLOY.md#center-环境变量)和[更多 .env 示例](DEPLOY.md#env-示例)。
 
 </details>
 
@@ -134,7 +137,7 @@ docker compose logs -f center
 
 ## 接入第一台 VPS
 
-1.1.2 默认从 GitHub 下载 Agent。下载较慢时，可在 Center 勾选「使用 GHFast 加速下载」。经第三方下载时，命令会先核对脚本摘要。接入码仍在本机终端提示后输入。
+默认从 GitHub 下载 Agent。下载较慢时，可在 Center 勾选「使用 GHFast 加速下载」。经第三方下载时，命令会先核对脚本摘要。接入码仍在本机终端提示后输入。
 
 在「节点管理 → 添加节点」填写名称，点击「生成接入命令」。在 VPS 的 root 交互终端中进入可信空目录，按[接入指南](DEPLOY.md#接入-center)执行安装命令，等提示出现后再粘贴接入码。已有 Agent 时复用。默认只接通管理连接，看到心跳后可继续配置网络。
 
