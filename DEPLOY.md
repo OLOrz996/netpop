@@ -1,6 +1,6 @@
-# NetPoP 1.1.1 部署指南
+# NetPoP 1.1.2 部署指南
 
-本指南适用于 [1.1.1 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.1) 全新安装和从 1.0.0 或 1.1.0 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
+本指南适用于 [1.1.2 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.2) 全新安装和从 1.0.0、1.1.0 或 1.1.1 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [安装 Agent](#安装-agent) · [接入](#接入-center) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -30,7 +30,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 
 ### 模板与校验
 
-使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.1.1/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
+使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.1.2/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
 
 ```sh
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
@@ -50,17 +50,23 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 
 ## 安装 Agent
 
-> `install.sh` 和接入码流程从 1.1.1 开始提供。使用 1.0.0 或 1.1.0 Center 时请选择原页面的分步接入。单独安装可下载 [install-agent.sh](https://github.com/OLOrz996/netpop/blob/main/install-agent.sh)，核对同版 `SHA256SUMS` 后执行 `bash install-agent.sh 1.1.0`。
+> 1.1.2 使用 `install-v2.sh`，下载到本机后保存为 `install.sh`。1.1.1 Center 仍使用原版 `install.sh`。使用 1.0.0 或 1.1.0 Center 时请选择原页面的分步接入。单独安装可下载 [install-agent.sh](https://github.com/OLOrz996/netpop/blob/main/install-agent.sh)，核对同版 `SHA256SUMS` 后执行 `bash install-agent.sh 1.1.0`。
 
 在 Debian 12/13 amd64 或 arm64 的 VPS 上准备 systemd、Bash、curl、OpenSSL 3、coreutils、根证书和到 GitHub 的网络连接，保留 SSH 和控制台恢复通道。安装无需指定 Center、节点 ID、配对凭据或业务配置。
 
 **已有 Center** 时直接跳到[接入 Center](#接入-center)。如果只想先安装，在 root 交互终端的可信空目录执行以下命令。下载会覆盖同名文件。
 
 ```sh
-curl -qfL --http1.1 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install.sh -o install.sh && bash install.sh 1.1.1
+curl -qfL --http1.1 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v2.sh -o install.sh && bash install.sh 1.1.2
 ```
 
 短命令直接运行 GitHub 主分支脚本。要先核对脚本摘要，可从 Center 复制「校验后安装」命令。脚本会验证发行清单签名和程序摘要，注册并启动系统服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。
+
+### 可选的 GHFast 下载
+
+1.1.2 默认从 GitHub 下载。下载较慢时可在 Center 勾选「使用 GHFast 加速下载」。单独安装和安装并接入都可以切换下载来源，切换后请重新复制命令。
+
+开启后，命令经第三方 `ghfast.top` 下载公开的 `install-v2.sh`，保存为 `install.sh`，并强制核对 Center 内嵌的 SHA-256。核对成功后才以 `--ghfast` 运行，继续验证发行清单签名和 Agent 程序摘要。校验失败时请切回官方来源，不要跳过校验。第三方可见下载路径和来源地址，实际速度取决于网络。接入码仍在本机提示后输入，配对直接连接 Center。
 
 ## 接入 Center
 
@@ -149,7 +155,7 @@ environment:
 | `MYSQL_PASSWORD` | 是 | 无 | 初始化 MySQL 的 `netpop` 用户，Center 使用同一密码连接数据库 |
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 和 Agent 共用的主机。仅填域名或 IP 时链接使用 HTTPS 443，其他 Web 端口须写出，如 `panel.example.com:8443`。Agent 固定 9445 |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
-| `NETPOP_VERSION` | 否 | `1.1.1` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_VERSION` | 否 | `1.1.2` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
 
 ### 可选的 Center 服务设置
@@ -191,9 +197,9 @@ environment:
 
 ## 更新版本
 
-**从 1.0.0 或 1.1.0 升级到 1.1.1**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
+**从 1.0.0、1.1.0 或 1.1.1 升级到 1.1.2**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
 
-在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.1.1` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。
+在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.1.2` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
