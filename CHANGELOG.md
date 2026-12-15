@@ -1,5 +1,12 @@
 # NetPoP 更新记录
 
+## 1.2.0
+
+- 新版 `install-v3.sh` 保留官方与 GHFast 两种公开下载路径。首次安装先检查工具、IKE 服务和 VICI。缺少依赖时展示 APT 计划，按本机安装命令自动补齐。已有 1.2.0 Agent 可执行 `netpop-agent install -prepare-only` 单独检查和修复。
+- 新节点在隐藏提示中粘贴接入码并回车，即表示同意该 Center 持续托管本机网络，不再另行询问。请仅使用可信 Center 生成的接入码。缺少必要条件时停止并提示修复。旧版脚本和现有节点授权保留。
+- 从 1.0.0 至 1.1.3 的正式版[升级](DEPLOY.md#更新版本)时，先备份并升级 Center，核对心跳后逐台升级 Agent。保留原数据、身份与授权，无需重新配对。已有仅管理节点可在主机执行 `netpop-agent authorize-network -personal` 显式启用托管。
+- 依赖准备、托管授权与实际网络验证分别进行。真实公网及 FortiGate 回程仍需实机验收。
+
 ## 1.1.3
 
 - 管理页可以继续使用域名，Agent 通过独立 IPv4 或 IPv6 注册并主动连接 Center。可选变量 `NETPOP_CONTROL_HOST` 只填 IP，端口固定为 TCP 9445。留空时沿用 `NETPOP_HOST` 的主机名。

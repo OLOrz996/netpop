@@ -4,7 +4,7 @@
 
 ## 快速部署
 
-[1.1.3 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.1.3) 支持从 1.0.0、1.1.0、1.1.1 或 1.1.2 [原地升级](DEPLOY.md#更新版本)。备份后先升级 Center，再逐台更新 Agent，无需重新配对。候选版请备份后使用新目录和空数据库安装。
+[1.2.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.2.0) 支持从 1.0.0 至 1.1.3 的正式版 [原地升级](DEPLOY.md#更新版本)。备份后先升级 Center，再逐台更新 Agent，无需重新配对。候选版请备份后使用新目录和空数据库安装。
 
 准备一台装有 Docker Compose v2 的 Linux 主机。只需一个文件，启动 Center 和 MySQL 两个容器。
 
@@ -48,7 +48,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.1.3}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.2.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -139,7 +139,7 @@ docker compose logs -f center
 
 默认从 GitHub 下载 Agent。下载较慢时，可在 Center 勾选「使用 GHFast 加速下载」。经第三方下载时，命令会先核对脚本摘要。接入码仍在本机终端提示后输入。
 
-在「节点管理 → 添加节点」填写名称，点击「生成接入命令」。在 VPS 的 root 交互终端中进入可信空目录，按[接入指南](DEPLOY.md#接入-center)执行安装命令，等提示出现后再粘贴接入码。已有 Agent 时复用。默认只接通管理连接，看到心跳后可继续配置网络。
+在「节点管理 → 添加节点」填写名称，点击「生成接入命令」。在 VPS 的 root 交互终端中进入可信空目录，按[接入指南](DEPLOY.md#接入-center)执行安装命令，等提示出现后再粘贴接入码。已有 Agent 时复用。首次安装自动补齐依赖，必要时启动 strongSwan。新节点在隐藏提示中粘贴接入码并回车，即表示同意该 Center 持续托管本机网络，不再另行询问。请仅使用可信 Center 生成的接入码。
 
 也可[只安装 Agent 并注册服务](DEPLOY.md#安装-agent)，稍后再连接。
 
