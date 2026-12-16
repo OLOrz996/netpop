@@ -1,5 +1,12 @@
 # NetPoP 更新记录
 
+## 1.6.2
+
+- 修复 APT 返回成功但依赖仅解包、未完成配置的问题。自动安装缺包时先刷新索引，安装后逐包核对架构、版本和配置状态。手动预览和按摘要执行不自动刷新。
+- strongSwan 启动前检查主配置、进程及 IKE 端口。启动失败时提示本机排查步骤，修复后可重试。不会自动覆盖现有配置。
+- 若旧版安装失败或出现 `status=66`，先用 `dpkg --audit` 检查未配置的软件包。请按[依赖排查指南](https://olorz996.github.io/netpop/operations/troubleshooting.html#dependencies)处理遗留状态，升级程序不会代为修复系统软件包。
+- 备份后先升级 Center，核对旧节点心跳，再试升单台 Agent 并分批更新。保留原身份、配置和数据，沿用 1.6.1 的 MySQL schema 9 与 v5 安装器。首次安装未完成时使用 1.6.2 安装命令。已有 Agent 请在 Center 升级，或用已校验的 v5 脚本执行 `bash install.sh 1.6.2 --upgrade`。
+
 ## 1.6.1
 
 - Center 和 v5 安装器支持按顺序尝试多个公开下载来源。默认直连 GitHub，升级保留原 GHFast 单源选择。可禁用、排序并按需允许官方回退。签名或摘要不符立即停止。
