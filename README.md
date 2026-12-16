@@ -2,7 +2,7 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.3.1 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.3.1) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.3.2 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.3.2) · [更新记录](CHANGELOG.md)
 
 ## 快速部署
 
@@ -52,7 +52,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.3.1}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.3.2}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -114,6 +114,6 @@ docker compose logs -f center
 
 ## 已有部署
 
-从 1.0.0 至 1.3.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，[升级 Center](DEPLOY.md#更新版本) 后再逐台更新 Agent。保留原配置、身份和数据。原未分配节点在「所有站点」整理，升级不会自动扩大授权。候选版迁移请先阅读部署指南。
+从 1.0.0 至 1.3.1 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，[升级 Center](DEPLOY.md#更新版本) 后再逐台更新 Agent。保留原配置、身份和数据。原未分配节点在「所有站点」整理，升级不会自动扩大授权。候选版迁移请先阅读部署指南。
 
 [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html) · [Docker Hub](https://hub.docker.com/r/olorz/netpop-center)
