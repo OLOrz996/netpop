@@ -1,8 +1,8 @@
-# NetPoP 1.3.3 部署指南
+# NetPoP 1.4.0 部署指南
 
 [图文使用文档](https://olorz996.github.io/netpop/) · [站点与网关](https://olorz996.github.io/netpop/guide/gateway.html#site) · [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html)
 
-本指南适用于 [1.3.3 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.3.3) 全新安装和从 1.0.0 至 1.3.2 的正式版 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
+本指南适用于 [1.4.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.4.0) 全新安装和从 1.0.0 至 1.3.3 的正式版 [原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [接入 VPS](#接入-center) · [发布和验证](#发布和验证) · [仅安装 Agent](#安装-agent) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -10,7 +10,7 @@
 
 准备 Linux amd64 或 arm64 主机及 Docker Compose v2。只需要一个文件，启动 Center 和 MySQL 两个容器。**管理页面默认监听 0.0.0.0:8443，Agent 注册与控制监听 0.0.0.0:9445**。请提前通过防火墙限制访问。管理页可使用 WAF，同时防止绕过 WAF 直连。
 
-1. 在源码仓库外新建私有空目录，下载 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 到该目录，确认镜像版本为 `1.3.3`。也可从同版项目首页「快速部署」展开并复制完整模板。
+1. 在源码仓库外新建私有空目录，下载 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 到该目录，确认镜像版本为 `1.4.0`。也可从同版项目首页「快速部署」展开并复制完整模板。
 2. 修改顶部 `x-netpop` 下的两个密码。保留 `&mysql_root_password`、`&mysql_password` 及双引号，替换引号内的整段占位内容。建议用密码管理器分别生成两个不同的随机十六进制字符串，每个至少 32 位。请勿使用含 `$` 的密码，避免被 Compose 当作变量。
 3. 本机访问可保留默认设置。远程访问或接入 Agent 时，修改第三项 `NETPOP_HOST`，保留 `&host`。默认直连填 `192.168.1.10:8443` 这样的地址。使用 HTTPS 443 的反向代理时只填域名。详见[地址与端口](#地址与端口)。
 4. 在 `compose.yaml` 所在目录执行下面两条命令。无需另建 `.env` 或运行安装脚本。
@@ -32,7 +32,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 
 ### 模板与校验
 
-使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.3.3/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
+使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://raw.githubusercontent.com/OLOrz996/netpop/main/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.4.0/SHA256SUMS)。主分支会更新，请先确认模板中的镜像版本与校验清单一致，修改文件前执行以下命令。
 
 ```sh
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
@@ -54,7 +54,7 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 
 首次登录时填写站点名称。已有一个站点会自动打开运行概览，多个站点则先选择站点卡片。左上角可随时切换站点。系统设置、备份和管理员操作记录跨站点生效。
 
-进入「网关」设置 FortiGate 的公网 IPv4 和 IKE 身份。新节点自动继承站点网关。若先添加节点、后创建网关，首次保存时会补齐本站点等待配置的新节点。使用地址池时系统分配隧道地址对，未设地址池时按启用的服务目标生成选择器。双向网段互访需要额外配置。已有绑定或手工设置不会被静默覆盖。
+进入「网关」设置 FortiGate 的公网 IPv4 和 IKE 身份。新节点自动继承站点网关。若先添加节点、后创建网关，首次保存时会补齐本站点等待配置的新节点。使用地址池时，新绑定可分配一对 /32 选择器，主机地址需另行配置。未设地址池时按启用的服务目标生成选择器。双向网段互访需要额外配置。已有绑定或手工设置不会被静默覆盖。
 
 升级后如有未分配节点，打开「所有站点 → 整理未分配节点」，先核对原有隧道、服务及部署，再选择归属站点。移站前请查看依赖和影响范围。系统不会为旧节点自动开启网络托管。
 
@@ -86,7 +86,9 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 
 ## 发布和验证
 
-在「隧道」核对当前节点的 IKE 身份、地址和观测状态。按节点的 FortiGate 指南在网关手工配置相同的 PSK、选择器、访问策略与回程路由。在「内网服务」填写目标地址与端口，选择发布节点。在「发布规则」核对各入口的端口和来源限制，再按向导验证和部署。
+1. 在「内网服务」填写协议、目标地址和端口。新增服务默认不分配节点。
+2. 在「发布规则 → 创建发布规则」选择节点和服务，填写公网端口与允许来源，预览后保存。建议先限制为测试客户端的公网 IPv4。详见[发布内网服务](https://olorz996.github.io/netpop/guide/service.html#publish)。
+3. 在「隧道」打开该节点的详情，核对 IKE 身份、地址和选择器。按「FortiGate 指南」在网关手工配置对应的 PSK、选择器、访问策略和回程路由。再按页面指引部署、验证并启用发布。
 
 运行概览按实测数据区分心跳、隧道选择器和已发布服务。规则已保存、授权有效都不能单独证明服务可达。请从允许和禁止的外部来源分别测试，验证真实源地址、原入口回程和故障关闭。无法确认时保留停用状态，使用「网络诊断」和「任务记录」定位原因。
 
@@ -106,10 +108,10 @@ awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  com
 **已有 Center** 时直接跳到[接入 Center](#接入-center)。如果只想先安装，在 root 交互终端的可信空目录执行以下命令。下载会覆盖同名文件。
 
 ```sh
-curl -qfL --http1.1 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v3.sh -o install.sh && bash install.sh 1.3.3
+curl -qfL --http1.1 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v3.sh -o install.sh && bash install.sh 1.4.0
 ```
 
-短命令直接运行 GitHub 主分支脚本。要先核对脚本摘要，可从 Center 复制「校验后安装」命令。脚本会验证发行清单签名和程序摘要。依赖就绪后注册并启动 Agent 服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。使用已校验的脚本时，可运行 `bash install.sh 1.3.3` 单独安装。追加 `--connect` 表示安装后接入，`--ghfast` 仅加速公开文件下载。三个参数顺序不限。省略版本号将读取公开仓库的 Compose 模板版本。
+短命令直接运行 GitHub 主分支脚本。要先核对脚本摘要，可从 Center 复制「校验后安装」命令。脚本会验证发行清单签名和程序摘要。依赖就绪后注册并启动 Agent 服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。使用已校验的脚本时，可运行 `bash install.sh 1.4.0` 单独安装。追加 `--connect` 表示安装后接入，`--ghfast` 仅加速公开文件下载。三个参数顺序不限。省略版本号将读取公开仓库的 Compose 模板版本。
 
 执行新版安装命令即允许安装器检查本机、展示 APT 预演计划并自动补齐缺失的 `iproute2`、`nftables`、`conntrack`、`strongswan-swanctl`，必要时安装 `charon-systemd` 并启动 strongSwan。缺少 `ss` 时先装基础工具再检查 IKE 端口，已有可用 VICI 则复用现有服务。计划发生变化或遇到冲突时停止。
 
@@ -222,7 +224,7 @@ environment:
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 管理地址。仅填域名或 IP 时链接使用 HTTPS 443，其他 Web 端口须写出，如 `panel.example.com:8443` |
 | `NETPOP_CONTROL_HOST` | 否 | 沿用 `NETPOP_HOST` 的主机名 | Agent 注册和主动拨号的独立 IPv4 或 IPv6，端口固定 9445。示例 `192.0.2.42` |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
-| `NETPOP_VERSION` | 否 | `1.3.3` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_VERSION` | 否 | `1.4.0` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
 
 <details>
@@ -271,9 +273,11 @@ environment:
 
 ## 更新版本
 
-**从 1.0.0 至 1.3.2 的正式版升级到 1.3.3**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
+1.4.0 将隧道配置移到「隧道」详情页，旧节点链接仍可使用。更新 Center 后刷新浏览器再创建发布规则。已有网段、固定选择器及互访授权会保留，无需重新分配地址池。
 
-在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.3.3` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。 已配对的管理节点升级到 1.2.0 后，如需启用个人托管，请在主机检查依赖并运行 `netpop-agent authorize-network -personal`，按提示审阅授权。
+**从 1.0.0 至 1.3.3 的正式版升级到 1.4.0**。先备份，按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。在「系统设置 → 版本更新」核对版本和备份状态，确认可以恢复。若开启自动升级，请协调维护时段，避免同时变更多台主机。
+
+在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.4.0` 或修改 `compose.yaml` 内的镜像默认版本。Docker Hub 的 `latest` 也会更新，建议固定版本号。执行以下命令，确认 Center 登录正常、旧节点心跳恢复后再逐台升级 Agent。1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。 已配对的管理节点升级到 1.2.0 后，如需启用个人托管，请在主机检查依赖并运行 `netpop-agent authorize-network -personal`，按提示审阅授权。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
