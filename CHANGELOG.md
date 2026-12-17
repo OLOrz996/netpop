@@ -1,5 +1,12 @@
 # NetPoP 更新记录
 
+## 1.6.5
+
+- 修复部分 Debian 12 主机将空的 XFRM 查询结果误判为接口 ID 未知的问题。恢复预演兼容 strongSwan 的标准套接字策略，遇到活动 SA、其他策略或归属冲突时仍停止。
+- Center 显示具体预检阻塞项。计划匹配时可先在原 VPS [预演修复](https://olorz996.github.io/netpop/operations/troubleshooting.html#xfrm-recovery)，远端重试仍需故障后的最新匹配报告。请勿自行删除接口或清空策略。
+- 签名升级确认新 Agent 健康后同步受管升级助手。增加 Center 镜像层和公开附件暂存权限检查。早期实验 tar 包可能含可写目录条目，勿以 root 直接解压到主目录。
+- 先备份，再升级 Center，核对旧节点心跳，试升一台 Agent 后分批更新。保留 v5 安装器、MySQL schema 9 和现有身份，无需重新配对。只升级 Center 不会改变旧 Agent 的检查逻辑。
+
 ## 1.6.4
 
 - 修复部分 iproute2 版本创建 XFRM 接口时未保留归属标记的问题。新接口单独写入并回读标记，无法确认归属时停止。
