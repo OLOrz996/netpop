@@ -1,5 +1,11 @@
 # NetPoP 更新记录
 
+## 1.6.3
+
+- 交互式首次安装、单独准备依赖和 `setup -network -prepare-host` 在缺包时先确认刷新 APT 索引，随后确认安装计划。预览和手动摘要授权保持不变。
+- 遇到 `profile_required` 时提示检查 Agent 的本机部署配置和授权。预检允许标准无条件 IPv4 规则 `220: from all lookup 220` 与不存在、为空或只有 `throw` 路由的表 220 共存。影响不明的路由需复核，已知冲突会阻断。见[预检排查](https://olorz996.github.io/netpop/operations/troubleshooting.html#preflight)。
+- 备份后先升级 Center，核对心跳并试升一台 Agent，验证后逐台升级。沿用 MySQL schema 9 和 v5 安装器，无需重新配对。旧版可能只显示通用预检提示，升级不会自动扩大网络授权。
+
 ## 1.6.2
 
 - 修复 APT 返回成功但依赖仅解包、未完成配置的问题。自动安装缺包时先刷新索引，安装后逐包核对架构、版本和配置状态。手动预览和按摘要执行不自动刷新。
