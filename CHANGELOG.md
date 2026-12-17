@@ -1,5 +1,11 @@
 # NetPoP 更新记录
 
+## 1.7.0
+
+- 「部署并验证」在 VPS 路径安装后暂停。按节点打开 [FortiGate 配置指南](https://olorz996.github.io/netpop/guide/fortigate.html)，核对网关后点击「已配置 FortiGate，开始握手」。批量部署可逐台继续，重启 Center 后保留进度。
+- 静态隧道 CLI 模板仅适用于独立固定公网地址。Center 不会写入网关。握手通过后仍须验证真实来源与原入口回程，真实 FortiGate 网络验收仍待完成。
+- 从 1.0.0 至 1.6.5 正式版升级前请备份，先升级 Center 并刷新页面，确认旧节点心跳后试升一台 Agent，再分批升级。沿用现有协议、MySQL schema 9、v5 安装器及节点身份，无需重新配对。
+
 ## 1.6.5
 
 - 修复部分 Debian 12 主机将空的 XFRM 查询结果误判为接口 ID 未知的问题。恢复预演兼容 strongSwan 的标准套接字策略，遇到活动 SA、其他策略或归属冲突时仍停止。
