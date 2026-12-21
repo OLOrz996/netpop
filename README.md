@@ -2,13 +2,13 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.9.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.9.0) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.10.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.10.0) · [更新记录](CHANGELOG.md)
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.9.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.9.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.10.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.10.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -52,7 +52,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.9.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.10.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -103,7 +103,7 @@ docker compose logs -f center
 ## 接入第一台 VPS
 
 1. 在 Center 创建站点，配置 [FortiGate 网关](https://olorz996.github.io/netpop/guide/gateway.html#gateway)。已有站点时直接选择它。
-2. 打开「节点 → 添加节点」，填写名称，生成接入命令。在目标 VPS 的 root 交互终端中进入可信空目录，执行「复制安装并接入命令」的内容。
+2. 打开「节点 → 添加节点」，填写名称和全局唯一的节点 ID，生成接入命令。在目标 VPS 的 root 交互终端中进入可信空目录，执行「复制安装并接入命令」的内容。
 3. 等终端提示后再粘贴接入码并按回车。**这一步授权 Center 持续管理本机网络。** 接入码不回显，切勿当作命令执行。首次安装自动准备系统依赖，已有 Agent 会复用。
 
 [独立安装 Agent](DEPLOY.md#安装-agent) · [Agent 直连 IP](DEPLOY.md#agent-直连-ip) · [手动配置 FortiGate](https://olorz996.github.io/netpop/guide/fortigate.html#ike) · [发布服务](https://olorz996.github.io/netpop/guide/service.html#publish)
