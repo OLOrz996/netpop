@@ -2,13 +2,13 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.8.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.8.0) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.9.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.9.0) · [更新记录](CHANGELOG.md)
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.8.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.8.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.9.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.9.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -52,7 +52,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.8.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.9.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -114,6 +114,6 @@ docker compose logs -f center
 
 ## 已有部署
 
-从 1.0.0 至 1.7.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，[升级 Center](DEPLOY.md#更新版本) 后再逐台更新 Agent。保留原配置、身份和数据。原未分配节点在「所有站点」整理，升级不会自动扩大授权。候选版迁移请先阅读部署指南。
+从 1.0.0 至 1.8.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，[升级 Center](DEPLOY.md#更新版本) 后再逐台更新 Agent。保留原配置、身份和数据。原未分配节点在「所有站点」整理，升级不会自动扩大授权。候选版迁移请先阅读部署指南。
 
 [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html) · [Docker Hub](https://hub.docker.com/r/olorz/netpop-center)
