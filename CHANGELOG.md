@@ -1,5 +1,12 @@
 # NetPoP 更新记录
 
+## 1.15.0
+
+- 节点接入后，Center [按用途预填公网 IPv4](https://olorz996.github.io/netpop/guide/agent.html#public-ipv4)。配置 FortiGate 时核对固定、独享的 IKE 源地址。将同一服务发布到多个节点时，逐台核对客户端访问的公网入口，网络验收沿用对应入口。地址变化不会覆盖已确认的隧道配置。
+- 新版 Center 和常驻 Agent 协商后，Agent 默认检查本机路由、腾讯云 CVM 绑定地址和公网出口。[ipify](https://www.ipify.org/) 可见出口 IP 和请求时间。要禁止外部探测，请在接入或升级前将 VPS 的 `/etc/netpop/public-ipv4-mode` 写为 `local`（仅本机）或 `off`（关闭）。
+- 云端和公网查询使用模拟数据验证。仍需逐入口实测 IKE 来源、云端映射、真实客户端源地址、首包 RPF、原隧道回程和故障关闭。
+- 从 1.0.0 至 1.14.0 正式版[升级](DEPLOY.md#更新版本)前备份并验证恢复。先升级 Center 并刷新浏览器，核对心跳后试升一台 Agent，再逐台更新。沿用 1.14.0 的 MySQL schema 13 和 SQLite 23，无需重新配对。新旧版本混用时仍可手动填写。回退时用原版程序将升级前备份恢复到独立空库。
+
 ## 1.14.0
 
 - [FortiGate 隧道指南](https://olorz996.github.io/netpop/guide/fortigate.html#web)按 FortiOS 7.4.8 中文新建表单的顺序和格式显示，默认只列出需要填写或修改的项目。明确提示 IKE 版本从 1 改为 2，阶段 2 地址可直接复制为 `地址/子网掩码`。取消筛选可核对完整表单。
