@@ -1,5 +1,11 @@
 # NetPoP 更新记录
 
+## 1.12.0
+
+- [站点网关](https://olorz996.github.io/netpop/guide/gateway.html#networks)支持最多 32 个互不重叠的私有 IPv4 网段，分别指定 FortiGate 出接口。先逐台验证空隧道，再为同一服务选择多个入口。隧道配置与服务放行分别提供 Web 和 CLI 指南。
+- 新版托管节点在固定网段和本机授权范围内[在线更新服务](https://olorz996.github.io/netpop/guide/service.html#switch)。保留原隧道、未变且授权有效的映射和连接。仅验收新增或改变的映射，删除最后一个服务仍保留隧道。修改对端或协商范围仍需维护隧道。FortiGate 需手动配置，真实来源、RPF 和同入口回程仍需逐台实机验证。
+- 从 1.0.0 至 1.11.0 正式版[升级](DEPLOY.md#更新版本)前备份并验证恢复。先升级 Center，启动时增量迁移到 MySQL schema 13，新增 `gateway_networks` 表。刷新管理页并核对心跳，试升一台 Agent 后逐台升级。确认相关节点能力和授权后启用新功能。Agent 保留 SQLite 23 并增补操作记录，无需清库或重新配对。回退时请用原版程序将升级前备份恢复到独立空库。
+
 ## 1.11.0
 
 - 站点首页改为「服务」。可连续接入多台 VPS，为[同一内网服务](https://olorz996.github.io/netpop/guide/service.html#publish)分别设置公网端口和来源，核对影响后保存并部署。服务卡片逐个显示转发授权、入口检测和下一步。「管理入口」可单独调整一台，「按公网入口」保留原发布规则页。已有书签仍可使用。

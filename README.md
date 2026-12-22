@@ -2,7 +2,7 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.11.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.11.0) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.12.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.12.0) · [更新记录](CHANGELOG.md)
 
 进入站点后，首页直接显示「服务」。例如，把内网的 `10.0.0.8:443` 同时发布到两台 VPS，一台用公网端口 `18443`，另一台用 `28443`。只需填写一次内网目标，再逐台核对入口和验证结果。
 
@@ -10,7 +10,7 @@
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.11.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.11.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.12.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.12.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -54,7 +54,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.11.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.12.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -104,15 +104,17 @@ docker compose logs -f center
 
 ## 接入第一台 VPS
 
-1. 在 Center 创建或选择站点。可先配置 [FortiGate 网关](https://olorz996.github.io/netpop/guide/gateway.html#gateway)，也可点「先接入节点」，在发布服务时补充网关。
+1. 在 Center 创建或选择站点。配置 [FortiGate 网关](https://olorz996.github.io/netpop/guide/gateway.html#networks)，填写可发布的内网网段和各自的出接口。支持最多 32 个互不重叠的私有 IPv4 网段。也可先接入节点，再补充网关。
 2. 在「节点」中添加 VPS，填写名称和全局唯一的节点 ID，例如 `HK-01`，生成接入命令。在目标 VPS 的 root 交互终端中进入可信空目录，执行「复制安装并接入命令」的内容。
 3. 等终端提示后再粘贴接入码并按回车。**这一步授权 Center 持续管理本机网络。** 接入码不回显，切勿当作命令执行。首次安装自动准备系统依赖，已有 Agent 会复用。
-4. 看到「管理连接已建立」后，可点「继续添加节点」。每台 VPS 使用自己的命令和接入码。最后点「发布服务」，核对本次接入的节点。
+4. 看到「管理连接已建立」后，可点「继续添加节点」。每台 VPS 使用自己的命令和接入码。点「配置隧道」，按每台节点的 FortiGate 指南手动配置对端，逐台验证握手和选择器。最后点「发布服务」，核对已验证的节点。
 
 ## 发布到一个或多个公网入口
 
+新版托管节点可在固定范围内[在线更新服务](https://olorz996.github.io/netpop/guide/service.html#switch)，无需登录 VPS。未变且授权有效的映射继续转发，新增或修改的映射需逐个入口验收。删除最后一个服务仍保留隧道。
+
 1. 填写内网地址、协议、端口和允许来源。建议先只允许测试客户端的公网 IPv4。在「单独设置」里调整每台 VPS 的公网端口或来源。
-2. 检查受影响的服务，再点「保存并部署」。多台 VPS 可在服务卡片上「对照 FortiGate 配置」。逐台在网关上手动核对隧道、策略和回程，确认后再握手。
+2. 检查受影响的服务，再点「保存并部署」。多台 VPS 可在服务卡片上「对照 FortiGate 配置」。沿用原隧道时，点「核对服务策略」，按目标网段核对出接口、端口、来源和回程。
 3. 按[发布和验证步骤](DEPLOY.md#发布和验证)逐台完成限时外测和五项验收。确认本入口转发授权有效后，从外网复测，再继续下一台。
 
 [独立安装 Agent](DEPLOY.md#安装-agent) · [Agent 直连 IP](DEPLOY.md#agent-直连-ip) · [手动配置 FortiGate](https://olorz996.github.io/netpop/guide/fortigate.html#ike) · [发布服务](https://olorz996.github.io/netpop/guide/service.html#publish)
@@ -123,6 +125,6 @@ docker compose logs -f center
 
 ## 已有部署
 
-从 1.0.0 至 1.10.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，再[升级 Center](DEPLOY.md#更新版本) 并刷新浏览器。核对旧节点心跳，试升一台 Agent 并验证业务，再逐台更新。保留原配置、身份、数据和授权，无需重新配对。候选版迁移请先阅读部署指南。
+从 1.0.0 至 1.11.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，再[升级 Center](DEPLOY.md#更新版本) 并刷新浏览器。核对旧节点心跳，试升一台 Agent 并验证业务，再逐台更新。保留原配置、身份、数据和授权，无需重新配对。候选版迁移请先阅读部署指南。
 
 [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html) · [Docker Hub](https://hub.docker.com/r/olorz/netpop-center)
