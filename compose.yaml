@@ -30,7 +30,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.16.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.17.0}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
