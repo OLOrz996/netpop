@@ -1,8 +1,8 @@
-# NetPoP 1.15.0 部署指南
+# NetPoP 1.16.0 部署指南
 
 [图文使用文档](https://olorz996.github.io/netpop/) · [站点与网关](https://olorz996.github.io/netpop/guide/gateway.html#site) · [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html)
 
-本指南适用于 [1.15.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.15.0) 全新安装和从 1.0.0 至 1.14.0 的正式版[原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
+本指南适用于 [1.16.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.16.0) 全新安装和从 1.0.0 至 1.15.0 的正式版[原地升级](#更新版本)。候选版使用者请先备份，保留原项目名、配置、密钥和数据目录。新建独立部署目录并使用空数据库，不支持直接复用 RC.5 数据库或跨结构恢复旧备份。新旧实例不得同时接管同一节点。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [接入 VPS](#接入-center) · [发布和验证](#发布和验证) · [仅安装 Agent](#安装-agent) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -10,7 +10,7 @@
 
 准备 Linux amd64 或 arm64 主机及 Docker Compose v2。只需要一个文件，启动 Center 和 MySQL 两个容器。**管理页面默认监听 0.0.0.0:8443，Agent 注册与控制监听 0.0.0.0:9445**。请提前通过防火墙限制访问。管理页可使用 WAF，同时防止绕过 WAF 直连。
 
-1. 在源码仓库外新建私有空目录，下载 [compose.yaml](https://olorz996.github.io/netpop/versions/1.15.0/compose.yaml) 到该目录，确认镜像版本为 `1.15.0`。也可从同版项目首页「快速部署」展开并复制完整模板。
+1. 在源码仓库外新建私有空目录，下载 [compose.yaml](https://olorz996.github.io/netpop/versions/1.16.0/compose.yaml) 到该目录，确认镜像版本为 `1.16.0`。也可从同版项目首页「快速部署」展开并复制完整模板。
 2. 修改顶部 `x-netpop` 下的两个密码。保留 `&mysql_root_password`、`&mysql_password` 及双引号，替换引号内的整段占位内容。建议用密码管理器分别生成两个不同的随机十六进制字符串，每个至少 32 位。请勿使用含 `$` 的密码，避免被 Compose 当作变量。
 3. 本机访问可保留默认设置。远程访问或接入 Agent 时，修改第三项 `NETPOP_HOST`，保留 `&host`。默认直连填 `192.168.1.10:8443` 这样的地址。使用 HTTPS 443 的反向代理时只填域名。详见[地址与端口](#地址与端口)。
 4. 在 `compose.yaml` 所在目录执行下面两条命令。无需另建 `.env` 或运行安装脚本。
@@ -32,7 +32,7 @@ Portainer 的独立 Docker 环境可尝试在 Stack 编辑器中粘贴首页模�
 
 ### 模板与校验
 
-使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://olorz996.github.io/netpop/versions/1.15.0/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.15.0/SHA256SUMS)。请使用同一版本的原始模板和校验清单，修改文件前执行以下命令。
+使用首页模板时可跳过本节。若选择直接下载，请在空目录中保存 [compose.yaml](https://olorz996.github.io/netpop/versions/1.16.0/compose.yaml) 和 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.16.0/SHA256SUMS)。请使用同一版本的原始模板和校验清单，修改文件前执行以下命令。
 
 ```sh
 awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
@@ -55,7 +55,7 @@ services:
 将以下两行加入原有 `.env`，替换示例仓库域名和路径。MySQL 镜像按需设置，使用默认镜像时可省略第二行。
 
 ```dotenv
-NETPOP_CENTER_IMAGE=registry.example.com/olorz/netpop-center:1.15.0
+NETPOP_CENTER_IMAGE=registry.example.com/olorz/netpop-center:1.16.0
 NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 ```
 
@@ -65,7 +65,7 @@ NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 
 1. 查看日志中最新一组由等号分隔的启动信息，打开「Web 一次性初始化链接」下一行的完整网址。`localhost` 代表服务器本机。从其他设备访问时，可按[地址与端口](#地址与端口)设置实际地址。浏览器自动读取并清除链接片段。
 2. 直连时，若浏览器提示不信任签发者，请在证书详情中将站点证书 SHA-256 指纹与可信终端的最新日志逐字核对。经反向代理访问时，按[代理设置](#地址与端口)核对外层站点证书。名称、有效期或指纹异常时停止访问。
-3. 在 5 分钟内为固定账号 `admin` 设置密码。首次使用会进入站点创建页。已有单站点时直接进入「服务」，多个站点时先选择站点。
+3. 在 5 分钟内为固定账号 `admin` 设置密码。首次使用会进入站点创建页。已有站点时请先核对当前站点。
 
 若日志显示域名、当前设备只能访问内网 IP，在确认直连证书包含该 IP 后，可在自己的浏览器地址栏将网址开头换成实际地址，例如 `https://192.168.1.10:8443`。完整保留后面的 `/#setup=…`，不要把凭据提交到其他站点。重设链接也可这样使用，保留 `/#reset=…`。
 
@@ -73,11 +73,11 @@ NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 
 ## 选择站点和网关
 
-首次登录时填写站点名称并创建站点。在侧栏顶部切换站点。「资源」包括服务、节点和网络，「运维」包括运行概览、网络诊断和事件日志。从底部打开任务、通知或设置。备份和管理员操作记录跨站点生效。
+首次登录后，在「站点」填写名称和 ID，点「创建站点」。切换站点时点「选用」。接下来依次在侧栏进入「节点」「隧道」「服务」。日常检查在「运维」完成，站点概览、网络诊断、任务和事件日志可分别查看。备份和管理员操作记录在「系统」中，适用于所有站点。
 
-在「网络」设置 FortiGate 的公网 IPv4 和 IKE 身份。新建网关默认「先配置内网网段」。填写 1 至 32 个互不重叠的私有 IPv4 网段和各自的出接口。也可在创建站点后点「先接入节点」，在发布服务时补充网关。新节点自动继承站点网关。首次保存网关时会补齐本站点等待配置的新节点。使用地址池时，新绑定可分配一对 /32 选择器，主机地址需另行配置。未设置固定发布网段时，业务选择器按启用的服务目标生成。双向网段互访需要额外配置。已有绑定或手工设置不会被静默覆盖。
+接入节点后，在「隧道 → 新增网关」设置 FortiGate 的公网 IPv4 和 IKE 身份。新建网关默认「先配置内网网段」。填写 1 至 32 个互不重叠的私有 IPv4 网段和各自的出接口。新节点自动继承站点网关。首次保存网关时会补齐本站点等待配置的新节点。使用地址池时，新绑定可分配一对 /32 选择器，主机地址需另行配置。未设置固定发布网段时，业务选择器按启用的服务目标生成。双向网段互访需要额外配置。已有绑定或手工设置不会被静默覆盖。
 
-升级后如有未分配节点，打开「所有站点 → 整理未分配节点」，先核对原有隧道、服务及部署，再选择归属站点。移站前请查看依赖和影响范围。系统不会为旧节点自动开启网络托管。
+升级后如有未分配节点，在「节点」按归属筛选未分配节点，先核对原有隧道、服务及部署，再选择归属站点。移站前请查看依赖和影响范围。系统不会为旧节点自动开启网络托管。
 
 ## 接入 Center
 
@@ -95,10 +95,10 @@ NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 2. 点「生成接入命令」，保持页面打开。点「复制安装并接入命令」，在目标 VPS 的 root 交互终端中进入可信空目录执行。命令包含 `--connect`，不含凭据，执行前会校验脚本 SHA-256。
 3. **等终端提示粘贴接入码**，再点「复制接入码」，粘贴后按回车。输入时不显示字符。1.2.0 及以上版本的新节点在隐藏提示中粘贴接入码并回车，即表示同意该 Center 持续托管本机网络，不再另行询问。复用旧版本 Agent 时仍沿用其原有授权流程。请仅使用可信 Center 生成的接入码。接入码含一次性凭据，默认 15 分钟有效。请勿在 Shell 提示符下粘贴或保存到文件中，用完清空剪贴板。过期或遗失时可在原节点重新生成。
 4. 多网卡时按提示选择主机实际接收流量的 IPv4 地址。未通过检查时先按提示修复，再在原主机继续接入。回到 Center 核对心跳。网络托管不代表隧道已部署或转发可用。
-5. 看到「管理连接已建立」后，如需接入更多 VPS，点「继续添加节点」。每台都使用自己的安装命令和一次性接入码。点「配置隧道 → FortiGate 指南」，按 [FortiOS 7.4.8 中文表单](https://olorz996.github.io/netpop/guide/fortigate.html#web)手动设置本节点的隧道。
-6. 点「部署与验证」，路径安装后点「已配置 FortiGate，开始握手」。逐台验证完成后点「发布服务」，核对预选节点。
+5. 看到「管理连接已建立」后，如需接入更多 VPS，点「继续添加节点」。每台都使用自己的安装命令和一次性接入码。接入完成后在「隧道」保存网关，再逐台点「配置隧道 → FortiGate 指南」，按 [FortiOS 7.4.8 中文表单](https://olorz996.github.io/netpop/guide/fortigate.html#web)手动设置本节点的隧道。
+6. 在指南底部点「部署与验证」，再点「部署并验证」。路径安装后核对设备，点「已配置 FortiGate，开始握手」。回到「全部隧道」验证下一台。全部通过后，从侧栏打开「服务」。
 
-在「主机与地址」逐台核对预填值。静态对端需确认 FortiGate 看到的 IKE 源地址固定、独享。发布与验收时请核对客户端访问的公网入口，它可能与出口不同。
+逐台核对预填地址。静态对端需确认 FortiGate 看到的 IKE 源地址固定、独享。发布与验收时请核对客户端访问的公网入口，它可能与出口不同。
 
 若缺少[指南参数](https://olorz996.github.io/netpop/guide/fortigate.html#parameters)，可补充当前节点的固定 IKE 源公网 IPv4 或站点共享外网接口。只补这两项不会重建隧道。若缺少阶段 2 选择器，点「补充内网网段」，再逐台预览更新、保存并验证隧道。
 
@@ -107,31 +107,31 @@ NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 <details>
 <summary>已有 Agent 的分步命令与手工配置</summary>
 
-**已安装或希望手动配置？** 也可直接执行「复制不含凭据的命令」的内容，或将公开配置保存为 `/etc/netpop/connect.json`（root:root，0600），执行 `/usr/local/sbin/netpop-agent connect -personal`。这两种方式在 Agent 提示时使用「复制一次性凭据」，无需完整接入码。 旧版 Agent 选择对应的旧版命令，不带 `-personal`。
+**已安装或希望手动配置？** 在「配对工具」选择「已安装 Agent · 分步接入」。直接执行「复制不含凭据的命令」的内容，或将公开配置保存为 `/etc/netpop/connect.json`（root:root，0600），执行 `/usr/local/sbin/netpop-agent connect -personal`。这两种方式在 Agent 提示时使用「复制一次性凭据」，无需完整接入码。 旧版 Agent 选择对应的旧版命令，不带 `-personal`。
 
 </details>
 
-**中途断开怎么办？** 如果 Center 已显示配对成功但尚无心跳，先核对服务状态、9445 端口和系统时间。若上次未完成本机配置，可在原主机用原接入码重试。证书仍有效且使用 Agent 主动连接时，可在「节点配对 → 接入中断或一直未上线？」点「复制继续接入命令」，在同一台 VPS 上执行。若签发后连接中断、本机缺少 `agent.pem`，Agent 1.1.0 及以上版本可用「复制证书恢复命令」取回已签发的公有证书。命令会自动识别 1.1 系列并保留原授权。1.0.0 需在 Center 主机导出证书。须保留原私钥和 CA，不能用这条命令迁移节点或恢复已撤销的身份。如果出现与预期不符的节点或 Center 指纹，请取消并核实。确需换绑时参阅[重置说明](#agent-状态重置和卸载)。仅更新原连接参数时，先用 `netpop-agent reconfigure-plan -config FILE` 预览，再用 `netpop-agent reconfigure -config FILE` 应用。将 `FILE` 替换为新配置文件路径。
+**中途断开怎么办？** 如果 Center 已显示配对成功但尚无心跳，先核对服务状态、9445 端口和系统时间。若上次未完成本机配置，可在原主机用原接入码重试。证书仍有效且使用 Agent 主动连接时，可在「节点」选择「继续接入」，在「配对工具 → 接入排查」点「复制继续接入命令」，在同一台 VPS 上执行。若签发后连接中断、本机缺少 `agent.pem`，Agent 1.1.0 及以上版本可用「复制证书恢复命令」取回已签发的公有证书。命令会自动识别 1.1 系列并保留原授权。1.0.0 需在 Center 主机导出证书。须保留原私钥和 CA，不能用这条命令迁移节点或恢复已撤销的身份。如果出现与预期不符的节点或 Center 指纹，请取消并核实。确需换绑时参阅[重置说明](#agent-状态重置和卸载)。仅更新原连接参数时，先用 `netpop-agent reconfigure-plan -config FILE` 预览，再用 `netpop-agent reconfigure -config FILE` 应用。将 `FILE` 替换为新配置文件路径。
 
 ## 发布和验证
 
 ### 选择同一服务的公网入口
 
 1. 在「服务」点「发布服务」。填写协议、内网 IPv4、内网端口和公网端口，建议先把来源限制为测试客户端的公网 IPv4。需要为已有服务增加入口时点「编辑与发布」。
-2. 选择一台或多台 VPS。在「单独设置」里为不同入口指定端口和来源。例如，内网目标为 `10.0.0.8:443`，第一台用公网端口 `18443`，第二台用 `28443`。多条端口映射时，单台覆盖的公网端口只作用于第一条。缺少网关时可点「配置站点网关」，填好后「保存网关并继续」。
+2. 选择一台或多台 VPS。在「单独设置」里为不同入口指定端口和来源。例如，内网目标为 `10.0.0.8:443`，第一台用公网端口 `18443`，第二台用 `28443`。多条端口映射时，单台覆盖的公网端口只作用于第一条。
 3. 核对影响范围。新版托管节点在固定范围内沿用已验证的隧道，未变且授权有效的映射继续工作，日常增删改服务无需登录 VPS。仅新增或修改的映射需重新验收。调整对端或协商范围时请先核对维护影响。「仅保存」保留期望配置，「保存并部署」会提交部署任务，每批最多 32 台。任务成功后仍需逐台验收。详见[发布内网服务](https://olorz996.github.io/netpop/guide/service.html#publish)。
 
 ### 逐台核对 FortiGate 并实测
 
-1. 提交回执匹配时，服务页自动打开待处理入口。可在同一服务内切换节点。两个及以上启用入口可在列表展开「入口明细」，点「对照 FortiGate 配置」。按节点核对网关版本、隧道接口、IKE 身份、选择器和每条策略。对照只读取期望配置。切勿把各入口的来源和端口合并成更宽的放行规则。
-2. 沿用原隧道时点「查看 FortiGate 配置指南」，核对该目标的内网出接口、端口、来源和回程，点「已核对策略，验证原隧道」。首次建隧道时，VPS 安装转发保护和路径后，从对应入口点「查看 FortiGate 配置指南」。按[本节点指南](https://olorz996.github.io/netpop/guide/fortigate.html#ike)在设备上手动核对独立 PSK、选择器、来源检查（RPF）、策略和回程。按 DNAT 后的内网端口放行，关闭源 NAT。首次建隧道时确认后点「已配置 FortiGate，开始握手」。Center 不会修改网关。
+1. 提交回执匹配时，服务页自动打开待处理入口。稍后可点「查看入口」继续验收。两个及以上启用入口可点「对照 FortiGate 配置」。按节点核对网关版本、隧道接口、IKE 身份、选择器和每条策略。对照只读取期望配置。切勿把各入口的来源和端口合并成更宽的放行规则。
+2. 点「查看 FortiGate 配置指南」，按[本节点指南](https://olorz996.github.io/netpop/guide/fortigate.html#scope)核对入接口、允许来源、目标、内网出接口、来源检查（RPF）和回程。按 DNAT 后的内网端口放行，关闭源 NAT。点「已核对策略，验证原隧道」。Center 不会修改网关。
 3. 握手和选择器通过后，备好外部客户端、VPS、内网目标的抓包工具及 FortiGate 会话记录。核对缺少的样本，点「开始限时探测」。收到开启回执后，从指定客户端真实访问该入口，记录请求和回包。结束探测并收到关闭回执后再填写记录。
 4. 核对客户端、公网入口、VPS 网卡和内网目标四个实测端点。云映射下，公网入口可能与网卡地址不同。按顺序逐行确认六处观测的地址、时间和文件。内网目标须看到真实客户端 IP，回包必须走原隧道。未核实时保留关闭状态。
-5. 补齐样本后进入「启用发布」。逐项核对公网映射、网关访问策略、MTU、断隧道保护和管理通道。五项通过后再点「验证并启动」。确认当前转发授权有效后，分别从允许和禁止的来源复测。点「继续核对」进入同一服务的下一台，或返回服务列表。
+5. 补齐样本后点「前往启用发布」。逐项核对公网映射、网关访问策略、MTU、断隧道保护和管理通道。五项通过后再点「验证并启动」。确认当前转发授权有效后，分别从允许和禁止的来源复测。点「继续核对」进入同一服务的下一台，或返回服务列表。
 
 已有 Agent 记录时，可在相应步骤导入路径报告 v2 或五项验收 JSON v1。每个 JSON 文件最多 128 KiB。浏览器会在本地校验并预览，仍需对照原始材料确认后提交。不要导入 PSK、凭据或网关配置。文件摘要不能证明实测内容真实，最终由 Agent 核验部署和时间范围。
 
-后续可从「管理入口」调整一台 VPS，或从「发布关系」核对全部入口。旧的按入口操作保留在「服务 → 按公网入口」。服务首页分开显示转发授权和入口检测结果。单个端口通过只代表该次检测。异常时从「网络」打开「网络诊断」或「任务记录」。浏览器测试使用模拟接口和样例文件，真实公网、FortiGate 多隧道回程、故障关闭及恢复仍需实机验收。
+调整入口时，点「服务 → 查看入口 → 管理入口」。「管理范围」默认显示全部入口，可选一台 VPS。手工规则在「服务 → 按公网入口」按节点管理。服务列表分开显示转发授权和入口检测结果。单个端口通过只代表该次检测。异常时，在「运维」查看「网络诊断」或「任务」。浏览器测试使用模拟接口和样例文件，真实公网、FortiGate 多隧道回程、故障关闭及恢复仍需实机验收。
 
 ## 安装 Agent
 
@@ -149,14 +149,14 @@ NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 **已有 Center** 时直接跳到[接入 Center](#接入-center)。如果只想先安装，在 root 交互终端的可信空目录执行以下命令。下载会覆盖同名文件。
 
 ```sh
-curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 5 --speed-limit 1 --speed-time 15 --max-time 45 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v5.sh -o install.sh && echo 'a39ce386a335ed0cabb63fd7d8a8f43399665e7880269315f4daa62f0bf725ad  install.sh' | sha256sum -c - && bash install.sh 1.15.0
+curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 5 --speed-limit 1 --speed-time 15 --max-time 45 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v5.sh -o install.sh && echo 'a39ce386a335ed0cabb63fd7d8a8f43399665e7880269315f4daa62f0bf725ad  install.sh' | sha256sum -c - && bash install.sh 1.16.0
 ```
 
-命令从 GitHub 主分支下载 `install-v5.sh`，与 1.15.0 的 SHA-256 匹配后才运行。脚本会验证发行清单签名和程序摘要。依赖就绪后注册并启动 Agent 服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。使用已校验的脚本时，可运行 `bash install.sh 1.15.0` 单独安装。追加 `--connect` 表示安装后接入，`--ghfast` 仅加速公开文件下载。如要允许网络故障时回退至官方来源，配合 `--ghfast` 追加 `--fallback`。省略版本号将读取公开仓库的 Compose 模板版本。
+命令从 GitHub 主分支下载 `install-v5.sh`，与 1.16.0 的 SHA-256 匹配后才运行。脚本会验证发行清单签名和程序摘要。依赖就绪后注册并启动 Agent 服务，等待接入。已有 Agent 时复用本机程序，不自动升级。仅安装不会启用网络转发。使用已校验的脚本时，可运行 `bash install.sh 1.16.0` 单独安装。追加 `--connect` 表示安装后接入，`--ghfast` 仅加速公开文件下载。如要允许网络故障时回退至官方来源，配合 `--ghfast` 追加 `--fallback`。省略版本号将读取公开仓库的 Compose 模板版本。
 
 执行新版安装命令即允许安装器检查本机、在缺包时先刷新软件包索引、展示 APT 预演计划并自动补齐缺失的 `iproute2`、`nftables`、`conntrack`、`strongswan-swanctl`，必要时安装 `charon-systemd` 并启动 strongSwan。缺少 `ss` 时先装基础工具再检查 IKE 端口，已有可用 VICI 则复用现有服务。计划发生变化或遇到冲突时停止。
 
-使用旧脚本交互安装 1.15.0、`netpop-agent install -prepare-only` 或 `setup -network -prepare-host` 时，缺包才会请求授权刷新 APT 索引。刷新成功后请核对并另行确认安装计划。预览与手动摘要授权不会刷新索引。
+使用旧脚本交互安装 1.16.0、`netpop-agent install -prepare-only` 或 `setup -network -prepare-host` 时，缺包才会请求授权刷新 APT 索引。刷新成功后请核对并另行确认安装计划。预览与手动摘要授权不会刷新索引。
 
 安装软件包或启动系统 `strongswan.service` 可能占用 UDP 500/4500，加载已有连接并影响路由。请先核对现有网关和配置，发现冲突时停止。旧版 APT 即使报告成功也可能只完成解包。若 `strongswan.service` 报 `status=66` 或缺少配置，先用 `dpkg --audit` 和 `dpkg-query -l libstrongswan charon-systemd strongswan-swanctl` 检查。若为 `iU`，请先处理待配置的软件包，确认达到 `ii` 后再核对 `/etc/strongswan.conf`。优先从可信备份恢复缺失文件。详见[依赖安装排查](https://olorz996.github.io/netpop/operations/troubleshooting.html#dependencies)。已安装 1.2.0 及以上版本的 Agent 时，可在 root 终端运行 `netpop-agent install -prepare-only` 单独检查和修复依赖，不会重新配对或重装 Agent。
 
@@ -185,24 +185,24 @@ curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 
 
 Center 1.6.1 起支持多源下载。从 1.6.0 升级会保留原有的官方或单一 GHFast 设置，不会自动启用其他来源。
 
-- **下载偏好**。Center 默认直连 GitHub。进入「系统设置 → 版本更新 → 全局下载偏好」，按需开启「自动加速」和「网络失败时回退 GitHub」，点「保存下载偏好」。版本检查、安装命令、单节点和批量升级使用同一默认值。单次改选不会修改全局设置。自动升级继承当前偏好，已提交任务及同一批次的重试保持原选项。升级任务可查看实际来源、已下载字节、速度、尝试次数及失败状态。
+- **下载偏好**。Center 默认直连 GitHub。进入「系统 → 版本更新 → 全局下载偏好」，按需开启「自动加速」和「网络失败时回退 GitHub」，点「保存下载偏好」。版本检查、安装命令、单节点和批量升级使用同一默认值。单次改选不会修改全局设置。自动升级继承当前偏好，已提交任务及同一批次的重试保持原选项。升级任务可查看实际来源、已下载字节、速度、尝试次数及失败状态。
 - **旧版本**。Agent 1.6.0 在所选来源包含 `ghfast.top` 时可用 GHFast，更旧的 Agent 仅支持 GitHub。若没有可用来源，请单独选官方直连、允许官方回退，或使用下述 v5 脚本在 VPS 升级。无需重新配对。
-- **下载诊断**。进入「网络诊断 → 下载来源诊断」，选择节点，分别点「测试 Center 连接」和「测试节点连接」。先测官方来源，确认愿意将公开下载路径和来源 IP 发给第三方后再选择一个加速来源并重新测试。逐次等待结果，查看时间、耗时和错误。默认测试 Raw 的 `release.pub` 并核对公钥。也可选择 Release 测试固定的 v1.5.0 `manifest.json`，只验证清单签名，不会降级。Center 官方直连时还可测试 GitHub API。每次只访问选定来源，不回退，不执行安装，结果不代表大文件下载速度或镜像仓库可用。节点诊断需要支持该能力的在线 Agent。
+- **下载诊断**。进入「运维 → 网络诊断 → 下载来源诊断」，选择节点，分别点「测试 Center 连接」和「测试节点连接」。先测官方来源，确认愿意将公开下载路径和来源 IP 发给第三方后再选择一个加速来源并重新测试。逐次等待结果，查看时间、耗时和错误。默认测试 Raw 的 `release.pub` 并核对公钥。也可选择 Release 测试固定的 v1.5.0 `manifest.json`，只验证清单签名，不会降级。Center 官方直连时还可测试 GitHub API。每次只访问选定来源，不回退，不执行安装，结果不代表大文件下载速度或镜像仓库可用。节点诊断需要支持该能力的在线 Agent。
 - **来源与校验**。加速源只用于公开文件，接入码、私钥和控制连接不交给下载服务。脚本下载失败可手动切换来源。允许回退仅适用于网络或服务不可用。程序签名、文件摘要或可信来源校验失败时停止，先核对版本和来源。
 
-1.15.0 版 Agent 提供以下本机命令，使用 root 交互终端。先备份并保留救援控制台。VPS 上的独立命令默认直连官方来源，不会继承 Center 偏好。
+1.16.0 版 Agent 提供以下本机命令，使用 root 交互终端。先备份并保留救援控制台。VPS 上的独立命令默认直连官方来源，不会继承 Center 偏好。
 
-1.15.0 的签名升级在确认新进程健康后同步升级助手。早期实验 tar 包可能带有权限为 0777 的目录条目，勿将旧包解压到主目录。遇到 SSH 权限告警，先[检查目录与授权文件](https://olorz996.github.io/netpop/operations/troubleshooting.html#legacy-archive)。
+1.16.0 的签名升级在确认新进程健康后同步升级助手。早期实验 tar 包可能带有权限为 0777 的目录条目，勿将旧包解压到主目录。遇到 SSH 权限告警，先[检查目录与授权文件](https://olorz996.github.io/netpop/operations/troubleshooting.html#legacy-archive)。
 
 ```sh
 netpop-agent upgrade --check
-netpop-agent upgrade --version 1.15.0 --check
+netpop-agent upgrade --version 1.16.0 --check
 netpop-agent upgrade --ghfast --fallback
 ```
 
 默认选择最新稳定版。`--check` 仅检查受管安装、版本和发行清单，不执行替换。`--version` 指定目标版本，目标必须高于当前版本。第三行会请求升级，按提示输入 `upgrade` 确认，输入不回显。`--ghfast` 仅使用 GHFast。多源示例为 `netpop-agent upgrade --check --accelerate --sources ghproxy.net,ghfast.top --fallback`。
 
-旧 Agent 尚无本机升级命令时，在新版 Center 展开「已安装旧版 Agent？在 VPS 原地升级」复制命令。也可在可信空目录下载并核对该版 `install-v5.sh` 摘要，保存为 `install.sh` 后执行 `bash install.sh 1.15.0 --upgrade`，可追加 `--accelerate --sources ghproxy.net,ghfast.top --fallback` 或 `--ghfast --fallback`。不与 `--connect` 同用。普通安装遇到已有程序仍会复用，不会自动更换。
+旧 Agent 尚无本机升级命令时，可在 Center 的「节点」页进入添加节点表单，展开「环境检查与单独安装」，点「复制原地升级命令」。无需生成新的接入码。也可在可信空目录下载并核对该版 `install-v5.sh` 摘要，保存为 `install.sh` 后执行 `bash install.sh 1.16.0 --upgrade`，可追加 `--accelerate --sources ghproxy.net,ghfast.top --fallback` 或 `--ghfast --fallback`。不与 `--connect` 同用。普通安装遇到已有程序仍会复用，不会自动更换。
 
 本机升级仅支持可核验的受管安装、正在运行的服务和兼容的配置与数据库格式。目标须为 1.6.0 或更新版本。保留身份及配置，待接入或 Center 失联时也可执行。重启后检查进程稳定性和程序摘要，失败时尝试回滚。完成后另行检查服务、Center 心跳及真实业务转发。
 
@@ -232,7 +232,7 @@ Agent 默认使用同一主机的 TCP 9445，例如 `https://panel.example.com:9
 - 最后一层代理连接 Center 时启用 TLS 证书校验。即使回源地址是内网 IP，SNI 和校验名称也应使用证书覆盖的名称，如 `netpop.example.com`。将 Center 的 Web 公共 CA 加入回源信任，或使用可验证的自有证书链。不要跳过验证。
 - 浏览器看到的是外层站点证书，指纹可能与 Center 启动日志不同。日志指纹用于核对直连和回源证书。Agent 需要独立可达的 TCP 9445，不经上述 Web 代理链。此多层代理示例尚未实机验收。
 
-在「系统设置 → 安全与证书」或「添加节点」中查看地址自检。它只验证 Center 侧配置，不能代替从 VPS 实际连接。
+在「系统 → 安全与证书」或「添加节点」中查看地址自检。它只验证 Center 侧配置，不能代替从 VPS 实际连接。
 
 若改为「Center 主动连接 Agent」，请填写 Center 可达的 Agent 主机名或 IP，指定 VPS 监听地址并仅允许 Center 连接对应端口（默认 TCP 9443）。在线配对时仍需 Agent 能访问 9445。
 
@@ -307,7 +307,7 @@ environment:
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 管理地址。仅填域名或 IP 时链接使用 HTTPS 443，其他 Web 端口须写出，如 `panel.example.com:8443` |
 | `NETPOP_CONTROL_HOST` | 否 | 沿用 `NETPOP_HOST` 的主机名 | Agent 注册和主动拨号的独立 IPv4 或 IPv6，端口固定 9445。示例 `192.0.2.42` |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主数据目录，例如 `/srv/netpop-data`，包含 `center` 和 `mysql`。修改路径不会搬迁原有数据 |
-| `NETPOP_VERSION` | 否 | `1.15.0` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
+| `NETPOP_VERSION` | 否 | `1.16.0` | Center 镜像标签，不带 v。源码模板固定使用本地镜像，忽略此项 |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | 完整的 MySQL 镜像名和标签。更换前核对数据兼容性 |
 
 <details>
@@ -344,33 +344,33 @@ environment:
 
 ## 证书管理
 
-「系统设置 → 安全与证书」显示 CA 到期日。请在到期前安排维护，保留原密钥和完整备份。更换 Web CA 需更新浏览器信任，更换节点控制 CA 则涉及重新配对。
+「系统 → 安全与证书」显示 CA 到期日。请在到期前安排维护，保留原密钥和完整备份。更换 Web CA 需更新浏览器信任，更换节点控制 CA 则涉及重新配对。
 
 内置 Web 证书自动续期并在运行时重新加载。CA、私钥或数据损坏时应恢复可信备份，勿删除目录重新签发。Web 与控制证书独立。
 
 两端均升级至 1.3.2 及以上后，托管连接可在 Agent 证书剩余超过 120 天时预存下一期证书。节点离线跨过到期日后，下次连接会尝试自动切换。请先检查系统时间、服务状态和控制 CA 有效期。没有可用的预存证书或原私钥丢失时，保留原节点和本机数据库，在「节点配对」点击「解除配对」后重新签发。撤销的身份无法借此恢复。
 
-地址不匹配时，修正 `NETPOP_HOST` 或检查额外的 `NETPOP_WEB_IP`，再执行 `docker compose up -d`。在可信终端核对最新日志中的站点指纹。若希望消除浏览器信任提示，可在「系统设置 → 安全与证书」下载 Web 公共 CA 并导入受信任的浏览器。仅因 CA 未受信任而提示且浏览器允许继续时，可在核对后选择继续，无需导出 CA。
+地址不匹配时，修正 `NETPOP_HOST` 或检查额外的 `NETPOP_WEB_IP`，再执行 `docker compose up -d`。在可信终端核对最新日志中的站点指纹。若希望消除浏览器信任提示，可在「系统 → 安全与证书」下载 Web 公共 CA 并导入受信任的浏览器。仅因 CA 未受信任而提示且浏览器允许继续时，可在核对后选择继续，无需导出 CA。
 
 **使用自有站点证书**时，在 `center` 服务的 `volumes` 追加 `- ./external:/external:ro`，放入完整证书链 `cert.pem` 和私钥 `key.pem`。仅授权容器内 Web 用户读取私钥，私钥权限设为 `0600`。默认 UID:GID 为 `1001:1000`。当 `NETPOP_UID=1001` 时，Web UID 改为 `1002`，组始终使用 `NETPOP_GID`（默认 `1000`）。检查父目录是否允许 Web 用户进入，不要向同组其他进程开放私钥。使用私有 CA 时请提供 `ca.pem` 供健康检查信任。证书须覆盖 `NETPOP_HOST` 的主机名和实际直连 IP，首次挂载后执行 `docker compose up -d`。外部证书自行续期，更换后重启 Center。
 
 ## 更新版本
 
-更新到 1.15.0 后刷新浏览器，避免使用旧页面提交配置。站点默认打开「服务」，原来的服务、发布规则、节点和隧道链接仍可使用。从「服务 → 按公网入口」进入原发布规则页，从「网络 → 配置隧道」或节点打开隧道详情。已有网段、固定选择器及互访授权会保留，无需重新分配地址池。
+更新后刷新浏览器，避免使用旧页面提交配置。旧版详情链接会提示从对应列表重新选择。选定站点后，打开「服务 → 按公网入口」核对发布规则，打开「隧道 → 配置隧道」核对节点隧道。已有网段、固定选择器及互访授权会保留，无需重新分配地址池。
 
-**从 1.0.0 至 1.14.0 的正式版升级到 1.15.0**，先[备份并验证恢复](#备份和恢复)，再按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。若开启自动升级，请协调维护时段，避免同时变更多台主机。
+**从 1.0.0 至 1.15.0 的正式版升级到 1.16.0**，先[备份并验证恢复](#备份和恢复)，再按 Center、单台 Agent、其余 Agent 的顺序更新。保留原 Compose 目录、项目名、密码、`NETPOP_DATA_DIR`、证书和 Agent 本机配置，不用初始化数据库或重新配对。若开启自动升级，请协调维护时段，避免同时变更多台主机。
 
 若要禁止升级后的外部探测，请在更新 Agent 前[设置探测范围](https://olorz996.github.io/netpop/guide/agent.html#public-ipv4)。新版通过管理连接协商公网地址上报能力，任一端为 1.14.0 或更早版本时仍可手动填写。
 
-从 1.12.0 至 1.14.0 升级时，Center 沿用 MySQL schema 13，Agent 沿用 SQLite 23。从更早版本升级时，Center 启动后增量迁移至 MySQL schema 13。从 1.10.0 或 1.11.0 升级时新增 `gateway_networks` 表，保存多网段设置。保持 Agent SQLite 23 并补建服务变更记录表。从 1.9.0 升级还会新增 `node_codes` 表。旧节点可在「更多 → 编辑资料」补填 ID，已有隧道名称和证书不变。从 1.8.0 升级还会新增 `gateway_cleanups` 表，保存退役清理清单和人工确认记录。从 schema 9 升级会一并补建网关和隧道设置表，从 schema 7 或 8 升级还会补齐下载设置表。中断可重启继续，旧备份可在空库恢复。如需回退，请用原版程序将升级前备份恢复到独立空库，不要让旧版 Center 写入新版数据库。
+从 1.12.0 至 1.15.0 升级时，Center 沿用 MySQL schema 13，Agent 沿用 SQLite 23。从更早版本升级时，Center 启动后增量迁移至 MySQL schema 13。从 1.10.0 或 1.11.0 升级时新增 `gateway_networks` 表，保存多网段设置。保持 Agent SQLite 23 并补建服务变更记录表。从 1.9.0 升级还会新增 `node_codes` 表。旧节点可在「更多 → 编辑资料」补填 ID，已有隧道名称和证书不变。从 1.8.0 升级还会新增 `gateway_cleanups` 表，保存退役清理清单和人工确认记录。从 schema 9 升级会一并补建网关和隧道设置表，从 schema 7 或 8 升级还会补齐下载设置表。中断可重启继续，旧备份可在空库恢复。如需回退，请用原版程序将升级前备份恢复到独立空库，不要让旧版 Center 写入新版数据库。
 
 若升级前「配置隧道路由」失败，请保留原部署、接口和数据库。Center 与 Agent 都升级后，按[恢复 XFRM 路径](https://olorz996.github.io/netpop/operations/troubleshooting.html#xfrm-recovery)核对历史接口。只有确认归属后才能在原 VPS 补回空标记，随后在 Center 主动重试。
 
-1.15.0 沿用 v5 安装器。启用多网段或在线更新服务前，请先升级相关 Agent，确认其已上报对应能力，并核对网络托管授权。升级不会扩大原有授权。旧版遗留的未配置软件包需要在 VPS 上处理，单独更新 Center 或重新运行普通安装命令不会升级已有 Agent。首次安装未完成时，请使用 1.15.0 安装命令。Agent 已安装时请按[原地升级步骤](#下载与本机升级)更新，再检查依赖。
+1.16.0 沿用 v5 安装器。启用多网段或在线更新服务前，请先升级相关 Agent，确认其已上报对应能力，并核对网络托管授权。升级不会扩大原有授权。旧版遗留的未配置软件包需要在 VPS 上处理，单独更新 Center 或重新运行普通安装命令不会升级已有 Agent。首次安装未完成时，请使用 1.16.0 安装命令。Agent 已安装时请按[原地升级步骤](#下载与本机升级)更新，再检查依赖。
 
 看到 `profile_required` 时核对本机部署配置及授权。遇到策略路由 220 提示时，按[预检排查](https://olorz996.github.io/netpop/operations/troubleshooting.html#preflight)核对规则与路由表。混合版本可能只显示通用提示，更新两端后重新预检。
 
-在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.15.0` 或修改 `compose.yaml` 内的镜像默认版本。如使用镜像覆盖文件，请更新 `NETPOP_CENTER_IMAGE` 的完整标签。建议固定版本号。在原部署目录执行以下命令。
+在原有发行模板的 `.env` 设置 `NETPOP_VERSION=1.16.0` 或修改 `compose.yaml` 内的镜像默认版本。如使用镜像覆盖文件，请更新 `NETPOP_CENTER_IMAGE` 的完整标签。建议固定版本号。在原部署目录执行以下命令。
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
@@ -379,7 +379,7 @@ docker compose up -d center &&
 docker compose ps
 ```
 
-刷新浏览器，在「系统设置 → 版本更新」核对 Center 版本，确认旧节点心跳恢复、各入口配置与升级前一致。先试升一台 Agent，核对隧道、转发授权和实际外网访问，再逐台升级其他 Agent。
+刷新浏览器，在「系统 → 版本更新」核对 Center 版本，确认旧节点心跳恢复、各入口配置与升级前一致。先试升一台 Agent，核对隧道、转发授权和实际外网访问，再逐台升级其他 Agent。
 
 1.0.0 Agent 保留原接入流程，证书恢复与 `authorize-network` 需要 1.1.0 或更新版本的 Agent。已配对的管理节点升级到 1.2.0 或更高版本后，如需启用个人托管，请在主机检查依赖并运行 `netpop-agent authorize-network -personal`，按提示审阅授权。
 
@@ -387,8 +387,8 @@ docker compose ps
 
 ## 备份和恢复
 
-1. 在「系统设置 → 备份与恢复」点「生成并下载恢复私钥」，保存到可信离线位置。私钥只在浏览器生成，不上传。确认保存后提交公钥。核对浏览器显示的 SHA-256 指纹，在可信部署主机执行页面给出的 `docker compose exec center /netpop-center backup trust 指纹`，再刷新页面。勿覆盖旧归档对应的私钥。
-2. 打开「系统设置 → 备份与恢复」，刷新后立即备份或设置备份周期和保留份数。下载加密归档并校验摘要。另行保护 `compose.yaml`、可选的 `.env`、外部证书及 Agent 本机数据。归档涵盖业务表、签发材料及内置证书。业务数据与字段开销合计上限 64 MiB，超限时请停机备份完整数据目录并核对数据库一致性。另存备份策略。恢复后需要重新登录和重新生成未使用的配对凭据。密文校验不等于恢复演练。
+1. 在「系统 → 备份与恢复」点「生成并下载恢复私钥」，保存到可信离线位置。私钥只在浏览器生成，不上传。确认保存后提交公钥。核对浏览器显示的 SHA-256 指纹，在可信部署主机执行页面给出的 `docker compose exec center /netpop-center backup trust 指纹`，再刷新页面。勿覆盖旧归档对应的私钥。
+2. 打开「系统 → 备份与恢复」，刷新后立即备份或设置备份周期和保留份数。下载加密归档并校验摘要。另行保护 `compose.yaml`、可选的 `.env`、外部证书及 Agent 本机数据。归档涵盖业务表、签发材料及内置证书。业务数据与字段开销合计上限 64 MiB，超限时请停机备份完整数据目录并核对数据库一致性。另存备份策略。恢复后需要重新登录和重新生成未使用的配对凭据。密文校验不等于恢复演练。
 3. 在隔离主机准备同版配置、全新目录和独立项目名。检查所有绝对路径不会指向原数据，阻断到现有节点的连接。将下方占位路径替换为真实绝对路径后执行。
 
 ```sh
@@ -415,7 +415,7 @@ docker compose run --rm --no-deps -T -v /绝对路径/备份:/archive:ro -v /绝
 netpop-agent setup -node pop-a -pair-dir /root/pop-a.pair -peer-pin "${PIN:?}" -listen 0.0.0.0:9443 -network -install
 ```
 
-4. 审阅计划并确认后，在 Center 节点设置中选择「Center 主动连接 Agent」，填写证书对应的 VPS HTTPS 地址和端口。等待心跳。
+4. 审阅计划并确认后，在「节点 → 更多 → 管理连接」中选择「Center 主动连接 Agent」，填写证书对应的 VPS HTTPS 地址和端口。等待心跳。
 
 ## 启动排查
 
