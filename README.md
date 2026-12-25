@@ -2,15 +2,15 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.18.0 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.18.0) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.18.1 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.18.1) · [更新记录](CHANGELOG.md)
 
-1.18.0 的 Center 按侧栏「站点 → 节点 → 隧道 → 服务」完成首次配置。例如，把内网的 `10.0.0.8:443` 同时发布到两台 VPS，一台用公网端口 `18443`，另一台用 `28443`。只需填写一次内网目标，再逐台验证入口。
+1.18.1 的 Center 按侧栏「站点 → 节点 → 隧道 → 服务」完成首次配置。例如，把内网的 `10.0.0.8:443` 同时发布到两台 VPS，一台用公网端口 `18443`，另一台用 `28443`。只需填写一次内网目标，再逐台验证入口。
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.18.0 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.18.0/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.18.1 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.18.1/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -54,7 +54,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.18.0}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.18.1}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -129,6 +129,6 @@ docker compose logs -f center
 
 ## 已有部署
 
-从 1.0.0 至 1.17.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，再[升级 Center](DEPLOY.md#更新版本) 并刷新浏览器。核对旧节点心跳，试升一台 Agent 并验证业务，再逐台更新。保留原配置、身份、数据和授权，无需重新配对。候选版迁移请先阅读部署指南。
+从 1.0.0 至 1.18.0 正式版升级时，[先备份](DEPLOY.md#备份和恢复)，再[升级 Center](DEPLOY.md#更新版本) 并刷新浏览器。核对旧节点心跳，试升一台 Agent 并验证业务，再逐台更新。保留原配置、身份、数据和授权，无需重新配对。候选版迁移请先阅读部署指南。
 
 [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html) · [Docker Hub](https://hub.docker.com/r/olorz/netpop-center)
