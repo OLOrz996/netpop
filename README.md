@@ -2,15 +2,15 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.8 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.8) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.9 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.9) · [更新记录](CHANGELOG.md)
 
-1.23.8 统一了 Center 的站点概览、服务与入口、隧道与网关、节点和运维界面。选定站点后，从概览查看接入进度，再配置节点、隧道和服务。例如，把内网的 `10.0.0.8:443` 同时发布到两台 VPS，一台用公网端口 `18443`，另一台用 `28443`。只需填写一次内网目标，再逐台验证入口。
+1.23.9 在 Center 拓扑显示 PoP 到 FortiGate 公网地址的延迟，并改进节点遥测和诊断提示。选定站点后，从概览查看接入进度，再配置节点、隧道和服务。例如，把内网的 `10.0.0.8:443` 同时发布到两台 VPS，一台用公网端口 `18443`，另一台用 `28443`。只需填写一次内网目标，再逐台验证入口。
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.23.8 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.8/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.23.9 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.9/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -54,7 +54,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.8}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.9}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
