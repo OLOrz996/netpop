@@ -1,8 +1,8 @@
-# NetPoP 1.23.17 部署指南
+# NetPoP 1.23.18 部署指南
 
 [图文使用文档](https://olorz996.github.io/netpop/) · [站点与网关](https://olorz996.github.io/netpop/guide/gateway.html#site) · [故障排查](https://olorz996.github.io/netpop/operations/troubleshooting.html)
 
-本手册为 [1.23.17 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.17) 离线部署与运维速查，适用于全新安装及从 1.0.0 至 1.23.15 正式版[原地升级](#更新版本)。完整界面操作步骤请优先参阅[在线文档站](https://olorz996.github.io/netpop/)。
+本手册为 [1.23.18 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.18) 离线部署与运维速查，适用于全新安装及从 1.0.0 至 1.23.17 正式版[原地升级](#更新版本)。完整界面操作步骤请优先参阅[在线文档站](https://olorz996.github.io/netpop/)。
 
 [安装 Center](#安装-center) · [登录](#初始化和登录) · [接入 VPS](#接入-center) · [发布和验证](#发布和验证) · [仅安装 Agent](#安装-agent) · [网络](#地址与端口) · [.env 示例](#env-示例) · [Center 环境变量](#center-环境变量) · [证书](#证书管理) · [更新](#更新版本) · [备份](#备份和恢复) · [排查](#启动排查)
 
@@ -10,7 +10,7 @@
 
 准备 Linux（amd64/arm64）与 Docker Compose v2。默认监听 `0.0.0.0:8443`（Web）和 `0.0.0.0:9445`（Agent 注册与控制），请先配置防火墙限制来源。
 
-1. 在私有空目录保存 [compose.yaml](https://olorz996.github.io/netpop/versions/1.23.17/compose.yaml)（镜像版本 `1.23.17`），如需校验可同步下载 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.23.17/SHA256SUMS)：
+1. 在私有空目录保存 [compose.yaml](https://olorz996.github.io/netpop/versions/1.23.18/compose.yaml)（镜像版本 `1.23.18`），如需校验可同步下载 [SHA256SUMS](https://github.com/OLOrz996/netpop/releases/download/v1.23.18/SHA256SUMS)：
    ```sh
    awk '$2 == "compose.yaml" {hash=$1; n++} END {if(n!=1) exit 1; print hash "  compose.yaml"}' SHA256SUMS | sha256sum -c -
    ```
@@ -36,7 +36,7 @@ services:
 在 `.env` 中加入以下设置（使用默认 MySQL 镜像时可省略第二行）：
 
 ```dotenv
-NETPOP_CENTER_IMAGE=registry.example.com/olorz/netpop-center:1.23.17
+NETPOP_CENTER_IMAGE=registry.example.com/olorz/netpop-center:1.23.18
 NETPOP_MYSQL_IMAGE=registry.example.com/library/mysql:8.4
 ```
 
@@ -79,7 +79,7 @@ Agent 默认约每 5 分钟通过 `api.ipify.org` 采样公网出口；如需关
 此节仅供先安装、稍后接入的场景（已有 Center 时直接用上方「接入 Center」）。在 Debian 12/13（amd64/arm64）root 交互终端的可信空目录执行：
 
 ```sh
-curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 5 --speed-limit 1 --speed-time 15 --max-time 45 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v5.sh -o install.sh && echo 'a39ce386a335ed0cabb63fd7d8a8f43399665e7880269315f4daa62f0bf725ad  install.sh' | sha256sum -c - && bash install.sh 1.23.17
+curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 5 --speed-limit 1 --speed-time 15 --max-time 45 --retry 2 --retry-all-errors https://raw.githubusercontent.com/OLOrz996/netpop/main/install-v5.sh -o install.sh && echo 'a39ce386a335ed0cabb63fd7d8a8f43399665e7880269315f4daa62f0bf725ad  install.sh' | sha256sum -c - && bash install.sh 1.23.18
 ```
 
 脚本验证发行清单签名与摘要后补齐缺失依赖（`iproute2`、`nftables`、`conntrack`、`strongswan-swanctl`，必要时安装 `charon-systemd` 并启动 strongSwan）并注册服务等待接入。可追加 `--connect`（安装后接入）或 `--ghfast --fallback`（加速下载，失败回退官方）；依赖异常见[依赖安装排查](https://olorz996.github.io/netpop/operations/troubleshooting.html#dependencies)。
@@ -107,11 +107,11 @@ curl -qfsSL --http1.1 --proto '=https' --proto-redir '=https' --connect-timeout 
 
 ```sh
 netpop-agent upgrade --check
-netpop-agent upgrade --version 1.23.17 --check
+netpop-agent upgrade --version 1.23.18 --check
 netpop-agent upgrade --ghfast --fallback
 ```
 
-多源示例：`netpop-agent upgrade --check --accelerate --sources ghproxy.net,ghfast.top --fallback`。旧 Agent 无本机升级命令时，在 Center「节点 → 添加节点」展开「环境检查与单独安装」复制原地升级命令，或用已校验的 `install-v5.sh` 执行 `bash install.sh 1.23.17 --upgrade`（不与 `--connect` 同用）。
+多源示例：`netpop-agent upgrade --check --accelerate --sources ghproxy.net,ghfast.top --fallback`。旧 Agent 无本机升级命令时，在 Center「节点 → 添加节点」展开「环境检查与单独安装」复制原地升级命令，或用已校验的 `install-v5.sh` 执行 `bash install.sh 1.23.18 --upgrade`（不与 `--connect` 同用）。
 
 ## 地址与端口
 
@@ -152,7 +152,7 @@ MYSQL_PASSWORD=
 | `NETPOP_HOST` | 否 | `localhost:8443` | Web 管理地址（省略端口表示 HTTPS 443） |
 | `NETPOP_CONTROL_HOST` | 否 | 沿用 `NETPOP_HOST` 主机名 | Agent 直连控制地址（裸 IPv4/IPv6，端口 9445） |
 | `NETPOP_DATA_DIR` | 否 | `./data` | 宿主持久化目录（含 `center` 与 `mysql`） |
-| `NETPOP_VERSION` | 否 | `1.23.17` | Center 镜像标签（不含 `v`） |
+| `NETPOP_VERSION` | 否 | `1.23.18` | Center 镜像标签（不含 `v`） |
 | `NETPOP_MYSQL_IMAGE` | 否 | `mysql:8.4` | MySQL 镜像名与标签 |
 
 <details>
@@ -172,11 +172,11 @@ MYSQL_PASSWORD=
 
 ## 更新版本
 
-**从 1.0.0 至 1.23.15 升级到 1.23.17**：先[备份并验证恢复](#备份和恢复)，再按 **Center → 单台 Agent → 其余 Agent** 顺序更新。保留原目录、项目名、密码、`NETPOP_DATA_DIR`、证书与 Agent 数据，无需清库或重新配对。
+**从 1.0.0 至 1.23.17 升级到 1.23.18**：先[备份并验证恢复](#备份和恢复)，再按 **Center → 单台 Agent → 其余 Agent** 顺序更新。保留原目录、项目名、密码、`NETPOP_DATA_DIR`、证书与 Agent 数据，无需清库或重新配对。
 
 Center 启动时将 **MySQL schema 7 至 14 增量升级到 15**（新增 `node_events` 与 `gateway_probes` 表；从 schema 7 或 8 升级时一并补齐下载设置表）。Agent 沿用 SQLite 23 和原管理协议。使用新文本 PSK（`NP-` 前缀）的节点不可直接回退至 1.17.0 或更早的 Agent。
 
-在 `.env` 设置 `NETPOP_VERSION=1.23.17`（使用覆盖文件时更新 `NETPOP_CENTER_IMAGE`）并执行：
+在 `.env` 设置 `NETPOP_VERSION=1.23.18`（使用覆盖文件时更新 `NETPOP_CENTER_IMAGE`）并执行：
 
 ```sh
 docker compose exec center /netpop-center backup preflight &&
