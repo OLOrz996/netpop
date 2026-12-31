@@ -2,15 +2,15 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.18 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.18) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.19 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.19) · [更新记录](CHANGELOG.md)
 
-1.23.18 将「节点遥测与入口检测」迁入节点详情页签（进入自动加载），移除概览顶栏重复的发布按钮，固定节点表时间戳宽度防抖动，并修正运维批量任务状态与归档逻辑。选定站点后，依次配置节点、隧道与服务即可将内网 TCP / UDP 目标发布到一台或多台 VPS。
+1.23.19 引入 Agent 安装脚本 v6，改进首次安装和节点接入。选定站点后，依次配置节点、隧道与服务即可将内网 TCP / UDP 目标发布到一台或多台 VPS。
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.23.18 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.18/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.23.19 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.19/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -54,7 +54,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.18}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.19}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
