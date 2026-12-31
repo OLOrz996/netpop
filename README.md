@@ -2,15 +2,15 @@
 
 用 Debian VPS 的公网地址发布内网 TCP / UDP 服务。Center 统一管理多个站点，Agent 在每台 VPS 上维护 IPsec 隧道和转发规则。业务流量不经过 Center。
 
-**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.19 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.19) · [更新记录](CHANGELOG.md)
+**[使用文档](https://olorz996.github.io/netpop/)** · [部署指南](DEPLOY.md) · [1.23.20 正式版](https://github.com/OLOrz996/netpop/releases/tag/v1.23.20) · [更新记录](CHANGELOG.md)
 
-1.23.19 引入 Agent 安装脚本 v6，改进首次安装和节点接入。选定站点后，依次配置节点、隧道与服务即可将内网 TCP / UDP 目标发布到一台或多台 VPS。
+1.23.20 改善托管节点重启后的转发恢复，明确首次接入时的持久转发授权。Center 按服务与节点显示公网入口的放行状态。
 
 ## 快速部署
 
 准备 Linux 主机和 Docker Compose v2。默认开放 Web 端口 8443 和节点端口 9445，先用防火墙限制访问来源。
 
-1. 在空目录保存 [1.23.19 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.19/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
+1. 在空目录保存 [1.23.20 版 compose.yaml](https://olorz996.github.io/netpop/versions/1.23.20/compose.yaml)，也可以复制下方模板，其中包含 Center 和 MySQL 两个服务。
 2. 修改顶部 `x-netpop` 的三项设置，保留双引号和 `&` 后的名称，替换引号内完整的 `${...}`。也可保留模板，使用同目录的 [.env 示例](DEPLOY.md#env-示例)。
 
 | 设置 | 填写内容 |
@@ -54,7 +54,7 @@ services:
       retries: 20
 
   center:
-    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.19}
+    image: olorz/netpop-center:${NETPOP_VERSION:-1.23.20}
     pull_policy: missing
     restart: unless-stopped
     user: "0:0"
@@ -107,7 +107,7 @@ docker compose logs -f center
 Agent 默认向 [ipify](https://www.ipify.org/) 查询公网出口。若要禁止外部探测，请先[单独安装 Agent](DEPLOY.md#安装-agent)，在接入或升级前将 `/etc/netpop/public-ipv4-mode` 写为 `local` 或 `off`。
 
 1. 在「站点范围 → 管理全部站点」创建或选用站点。
-2. 在「节点」添加 VPS（填写名称与唯一节点 ID，如 `HK-01`），在目标 VPS 的 root 终端执行安装命令，**等终端提示后再粘贴接入码回车**（不回显，此步授权 Center 托管本机网络）。
+2. 在「节点」添加 VPS（填写名称与唯一节点 ID，如 `HK-01`），在目标 VPS 的 root 终端执行安装命令，**等终端提示后再粘贴接入码回车**（不回显，此步授权 Center 托管本机网络）。若终端提示写入重启后生效的 IPv4 转发配置，核对计划后输入 yes。
 3. 看到「管理连接已建立」后，在「隧道与网关」点击「新增网关」，填写 [FortiGate 网关](https://olorz996.github.io/netpop/guide/gateway.html#networks)及可发布内网网段与出接口（最多 32 段）。
 4. 逐台点击「配置隧道 → FortiGate 指南」，按 [FortiOS 7.4.8 中文表单](https://olorz996.github.io/netpop/guide/fortigate.html#web)手工配置对端，再点「部署与验证」确认握手和选择器。
 
