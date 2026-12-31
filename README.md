@@ -121,7 +121,7 @@ Agent 默认向 [ipify](https://www.ipify.org/) 查询公网出口。若要禁�
 
 [独立安装 Agent](DEPLOY.md#安装-agent) · [Agent 直连 IP](DEPLOY.md#agent-直连-ip) · [手动配置 FortiGate](https://olorz996.github.io/netpop/guide/fortigate.html#ike) · [发布服务](https://olorz996.github.io/netpop/guide/service.html#publish)
 
-![Center 同一服务的两个公网入口，使用界面测试样例数据](assets/overview.png)
+![Center 站点概览与端到端链路拓扑，使用界面测试样例数据](assets/overview.png)
 
 上图使用模拟数据。转发授权与入口检测结果分开显示；心跳、握手或单个端口通过均不能证明所有入口可达。
 
